@@ -3,29 +3,78 @@
   "displayName": "SEIFTeX",
   "description": "Swift Editing and Integration For .TeX",
   "version": "0.0.1",
+  "publisher": "SolomonSeif",
   "engines": {
     "vscode": "^1.144.0"
   },
   "categories": [
+    "Snippets",
+    "Programming Languages",
     "Other"
+  ],
+  "keywords": [
+    "latex",
+    "tex",
+    "tectonic",
+    "snippets",
+    "math"
   ],
   "activationEvents": [
     "onLanguage:latex",
-    "onCommand:seiftex.compile"
+    "onCommand:seiftex.compile",
+    "onCommand:seiftex.setupSnippets"
   ],
   "main": "./out/extension.js",
   "extensionDependencies": [
-    "draivin.hsnips",
-    "HemantBanke.tex-side-preview"
+    "draivin.hsnips"
   ],
   
   "contributes": {
     "commands": [
       {
         "command": "seiftex.compile",
-        "title": "SEIFTeX: Compile LaTeX"
+        "title": "SEIFTeX: Compile LaTeX",
+        "icon": "$(play)"
+      },
+      {
+        "command": "seiftex.setupSnippets",
+        "title": "SEIFTeX: Set Up HyperSnips Snippets"
       }
-    ]
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "seiftex.compile",
+          "when": "editorLangId == latex || resourceExtname == .tex",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "seiftex.compile",
+          "when": "editorLangId == latex || resourceExtname == .tex",
+          "group": "1_modification"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "seiftex.compile",
+        "key": "ctrl+alt+b",
+        "mac": "cmd+alt+b",
+        "when": "editorLangId == latex || resourceExtname == .tex"
+      }
+    ],
+    "configuration": {
+      "title": "SEIFTeX",
+      "properties": {
+        "seiftex.compilerPath": {
+          "type": "string",
+          "default": "",
+          "description": "Custom path to the Tectonic executable. If left blank, SEIFTeX uses the bundled binary on Windows or searched the system PATH."
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run build:snippets && npm run compile",
