@@ -16,7 +16,6 @@ const files = [
 ];
 
 const sections = [];
-const triggers = new Set();
 const globals = [];
 const snippets = new Map();
 
@@ -24,7 +23,9 @@ for (const file of files) {
     const content = (await readFile(new URL(file, sourceDirectory), "utf8")).trim();
     const starts = (content.match(/^snippet /gm) || []).length;
     const ends = (content.match(/^endsnippet[ \t]*\r?$/gm) || []).length;
-    if (starts !== ends) throw new Error(`${file}: mismatched snippet blocks`);
+    if (starts !== ends) {
+        throw new Error(`${file}: mismatched snippet blocks`);
+    }
 
     // Validate global blocks
     for (const match of content.matchAll(/^global[ \t]*\r?\n([\s\S]*?)^endglobal[ \t]*\r?$/gm)) {
@@ -51,7 +52,7 @@ for (const file of files) {
             // Verify valid JavaScript
             new Script(`(${activeContext})`, { filename: file, lineOffset: i });
         } else if (line.startsWith("priority ")) {
-            activatePriority = Number(line.slice("priority ".length).trim()) || 0;
+            activePriority = Number(line.slice("priority ".length).trim()) || 0;
         } else {
             const match = line.match(/^snippet (`[^`]+`|\S+) "/);
             if (match) {
@@ -79,7 +80,7 @@ for (const file of files) {
                     file,
                     line: lineNumber,
                     trigger,
-                    content: contextKey,
+                    context: contextKey,
                     priority: activePriority
                 });
 
