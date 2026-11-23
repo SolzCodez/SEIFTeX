@@ -18,6 +18,7 @@ const files = [
 const sections = [];
 const triggers = new Set();
 const globals = [];
+const snippets = new Map();
 
 for (const file of files) {
     const content = (await readFile(new URL(file, sourceDirectory), "utf8")).trim();
@@ -25,22 +26,68 @@ for (const file of files) {
     const ends = (content.match(/^endsnippet[ \t]*\r?$/gm) || []).length;
     if (starts !== ends) throw new Error(`${file}: mismatched snippet blocks`);
 
+    // Validate global blocks
     for (const match of content.matchAll(/^global[ \t]*\r?\n([\s\S]*?)^endglobal[ \t]*\r?$/gm)) {
         new Script(match[1], { filename: file });
         globals.push(match[1]);
     }
 
+    // Validate inline code blocks
     for (const match of content.matchAll(/``([\s\S]*?)``/g)) {
         new Script(match[1], { filename: file });
     }
 
-    for (const match of content.matchAll(/^snippet (`[^`]+`|\S+) "/gm)) {
-        const trigger = match[1];
-        if (triggers.has(trigger)) {
-            throw new Error(`${file}: duplicate trigger ${trigger}`);
+    // Parse snippets with their preceding context and priority
+    const lines = content.split(/\r?\n/);
+    let activeContext = null;
+    let activePriority = 0;
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+
+        if (line.startsWith("context ")) {
+            activeContext = line.slice("context ".length).trim();
+
+            // Verify valid JavaScript
+            new Script(`(${activeContext})`, { filename: file, lineOffset: i });
+        } else if (line.startsWith("priority ")) {
+            activatePriority = Number(line.slice("priority ".length).trim()) || 0;
+        } else {
+            const match = line.match(/^snippet (`[^`]+`|\S+) "/);
+            if (match) {
+                const trigger = match[1];
+                const lineNumber = i + 1;
+
+                // Validate regex trigger
+                if (trigger.startsWith("`")) {
+                    new RegExp(trigger.slice(1, -1));
+                }
+
+                // Scope for trigger and context
+                const contextKey = activeContext ?? "global";
+                const snippetKey = `${trigger}@@${contextKey}`;
+
+                if (snippets.has(snippetKey)) {
+                    const prev = snippets.get(snippetKey);
+                    throw new Error(
+                        `${file}:${lineNumber}: duplicate trigger '${trigger}' with identical context '${contextKey}'. ` +
+                        `Already defined in ${prev.file}:${prev.line}`
+                    );
+                }
+
+                snippets.set(snippetKey, {
+                    file,
+                    line: lineNumber,
+                    trigger,
+                    content: contextKey,
+                    priority: activePriority
+                });
+
+                // HyperSnips resets context and priority after each snippet header
+                activeContext = null;
+                activePriority = 0;
+            }
         }
-        triggers.add(trigger);
-        if (trigger.startsWith("`")) new RegExp(trigger.slice(1, -1));
     }
 
     sections.push(`# Source: ${file}\n\n${content}`);
@@ -53,5 +100,9 @@ new Script(globals.join("\n"), { filename: "combined-globals" });
 
 const header = "# Generated file. Do not edit directly.\n"
     + "# Edit snippets/source/ and run npm run build:snippets.";
+
+// Write file
 await writeFile(outputFile, header + "\n\n" + sections.join("\n\n") + "\n", "utf8");
-console.log(`Built latex.hsnips: ${files.length} files, ${triggers.size} snippets.`);
+
+// Log to the user that the snippets built
+console.log(`Built latex.hsnips: ${files.length} files, ${snippets.size} snippets.`);

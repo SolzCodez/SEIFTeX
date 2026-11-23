@@ -29,10 +29,6 @@ function math(context) {
         && !hasScope(context, "meta.text.normal");
 }
 
-function prose(context) {
-    return !inMath(context) && !comment(context);
-}
-
 // Separate command names from letters typed after them.
 function terminateCommand(value) {
     return value.startsWith("\\") ? value + "{}" : value;
@@ -102,21 +98,18 @@ endglobal
 # Math modes and environments
 # ============================================================
 
-context prose(context)
 snippet m$ "Display math" Ai
 \[
     $1$0
 \]
 endsnippet
 
-context prose(context)
 snippet $$ "Inline math" Ai
 $ $1$0 $
 endsnippet
 
-# Press Tab to expand; available outside comments.
-context !comment(context)
-snippet begin "Environment" w
+# Press Tab to expand
+snippet bgn "Environment" w
 \begin{${1:aligned}}
     $0
 \end{$1}
@@ -209,7 +202,7 @@ endsnippet
 
 # Examples: pdxy, pd2x3y. Repeated variables combine: pdxx.
 context math(context)
-snippet `(^|[^\\A-Za-z0-9])pd([1-9]?)([xyz])([1-9]?)([xyz])` "Mixed partial derivative" A
+snippet `(^|[^\\A-Za-z0-9])pd([1-9]?)([A-Za-z])([1-9]?)([A-Za-z])` "Mixed partial derivative" A
 ``rv = m[1]``\frac{\partial^{``rv = Number(m[2] || 1) + Number(m[4] || 1)``} $1}{``rv = mixedDenominator(m[3], m[2] || 1, m[5], m[4] || 1)``}$0
 endsnippet
 

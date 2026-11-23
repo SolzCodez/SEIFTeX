@@ -28,10 +28,10 @@
     ]
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "vscode:prepublish": "npm run build:snippets && npm run compile",
+    "compile": "npm run build:snippets && tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint",
+    "pretest": "npm run build:snippets && npm run compile && npm run lint && node scripts/check-snippets.mjs",
     "lint": "eslint src",
     "test": "vscode-test",
     "build:snippets": "node scripts/build-snippets.mjs"
