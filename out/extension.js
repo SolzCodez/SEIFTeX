@@ -35,61 +35,89 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.activate = activate;
 exports.deactivate = deactivate;
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
+const path = __importStar(require("node:path"));
 const vscode = __importStar(require("vscode"));
-// Our own compiler module, located beside extension.ts.
 const compiler_1 = require("./compiler");
-// Key call values
 const SNIPPETS_DISMISSED_KEY = 'seiftex.snippetsPromptDismissed';
-const SNIPPETS_VERSION_KEY = 'seiftex.snippetsVersion';
-const CURRENT_SNIPPETS_VERSION = '0.0.1';
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
 async function activate(context) {
-    // Registers the compile command and its output channel.
+    // Registers the compile command, status bar button, and diagnostics.
     (0, compiler_1.registerCompiler)(context);
-    // Allow manual setup from the Command Palette
+    // Allow manual setup from the Command Palette.
     context.subscriptions.push(vscode.commands.registerCommand('seiftex.setupSnippets', async () => {
-        await setupSnippets(context, true);
+        try {
+            await setupSnippets(context, true);
+        }
+        catch (error) {
+            reportSetupError(error);
+        }
     }));
     try {
-        // Attempt to activate the HyperSnips extension and set up the snippets
         await setupSnippets(context, false);
-        // If there is an error, simply break and return that snippets could not be activated
     }
     catch (error) {
-        console.error("SEIFTeX snippet setup/reload failed:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        void vscode.window.showErrorMessage(`SEIFTeX snippet setup: ${message}`);
+        reportSetupError(error);
     }
 }
-// Setup HyperSnips for the extension
+function reportSetupError(error) {
+    console.error('SEIFTeX snippet setup/reload failed:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    void vscode.window.showErrorMessage(`SEIFTeX snippet setup: ${message}`);
+}
+function pathsMatch(a, b) {
+    if (!a || a.trim().length === 0) {
+        return false;
+    }
+    const resolvedA = path.resolve(a);
+    const resolvedB = path.resolve(b);
+    if (process.platform === 'win32') {
+        return resolvedA.toLowerCase() === resolvedB.toLowerCase();
+    }
+    return resolvedA === resolvedB;
+}
 async function setupSnippets(context, forcePrompt) {
     const source = vscode.Uri.joinPath(context.extensionUri, 'snippets', 'latex.hsnips');
     const targetDir = vscode.Uri.joinPath(context.globalStorageUri, 'hsnips');
     const destination = vscode.Uri.joinPath(targetDir, 'latex.hsnips');
-    // Keep bundled snippet file in SEIFTeX storage up to date
+    // Keep the bundled snippet file in SEIFTeX storage up to date.
     const contents = await vscode.workspace.fs.readFile(source);
     await vscode.workspace.fs.createDirectory(targetDir);
     await vscode.workspace.fs.writeFile(destination, contents);
     const hsnipsConfig = vscode.workspace.getConfiguration('hsnips');
-    const currentPath = hsnipsConfig.get('hsnipsPath');
-    if (currentPath === targetDir.fsPath) {
+    const inspected = hsnipsConfig.inspect('hsnipsPath');
+    const effectivePath = hsnipsConfig.get('hsnipsPath');
+    if (pathsMatch(effectivePath, targetDir.fsPath)) {
         await reloadHyperSnips();
+        if (forcePrompt) {
+            void vscode.window.showInformationMessage('SEIFTeX snippets reloaded.');
+        }
         return;
     }
-    // If user previously dismissed the prompt and this isn't a manual invocation, do nothing
+    const workspaceOverride = inspected?.workspaceFolderValue ?? inspected?.workspaceValue;
+    // Don't block extension activation waiting on a notification toast.
+    const promptTask = promptAndEnableSnippets(context, hsnipsConfig, targetDir.fsPath, effectivePath, workspaceOverride, forcePrompt);
+    if (forcePrompt) {
+        await promptTask;
+    }
+    else {
+        void promptTask.catch(reportSetupError);
+    }
+}
+async function promptAndEnableSnippets(context, hsnipsConfig, targetPath, effectivePath, workspaceOverride, forcePrompt) {
     const isDismissed = context.globalState.get(SNIPPETS_DISMISSED_KEY, false);
     if (isDismissed && !forcePrompt) {
         return;
     }
-    const promptMessage = currentPath
-        ? `SEIFTeX snippets are ready. Point HyperSnips to SEIFTeX's directory? (Previous path: ${currentPath})`
-        : `SEIFTeX includes high-speed LaTeX math snippets for HyperSnips. Would you like to enable them?`;
+    const promptMessage = effectivePath
+        ? `SEIFTeX snippets are ready. Point HyperSnips to SEIFTeX's directory? (Current path: ${effectivePath})`
+        : 'SEIFTeX includes high-speed LaTeX math snippets for HyperSnips. Would you like to enable them?';
     const choice = await vscode.window.showInformationMessage(promptMessage, 'Enable SEIFTeX Snippets', "Don't Ask Again");
     if (choice === 'Enable SEIFTeX Snippets') {
-        await hsnipsConfig.update('hsnipsPath', targetDir.fsPath, vscode.ConfigurationTarget.Global);
+        await context.globalState.update(SNIPPETS_DISMISSED_KEY, false);
+        await hsnipsConfig.update('hsnipsPath', targetPath, vscode.ConfigurationTarget.Global);
+        if (workspaceOverride && !pathsMatch(workspaceOverride, targetPath)) {
+            void vscode.window.showWarningMessage(`SEIFTeX updated your global HyperSnips path, but a workspace setting ("${workspaceOverride}") overrides it. Remove "hsnips.hsnipsPath" from your workspace settings to use SEIFTeX snippets here.`);
+            return;
+        }
         await reloadHyperSnips();
         void vscode.window.showInformationMessage('SEIFTeX snippets enabled!');
     }
@@ -98,12 +126,14 @@ async function setupSnippets(context, forcePrompt) {
     }
 }
 async function reloadHyperSnips() {
-    try {
-        await vscode.commands.executeCommand('hsnips.reloadSnippets');
+    const hsnips = vscode.extensions.getExtension('draivin.hsnips');
+    if (!hsnips) {
+        throw new Error('HyperSnips (draivin.hsnips) is not installed or is disabled.');
     }
-    catch {
-        // HyperSnips may still be initializing; it will pick up snippets on first editor focus
+    if (!hsnips.isActive) {
+        await hsnips.activate();
     }
+    await vscode.commands.executeCommand('hsnips.reloadSnippets');
 }
 function deactivate() { }
 //# sourceMappingURL=extension.js.map

@@ -92,7 +92,7 @@ export function registerCompiler(context: vscode.ExtensionContext): void {
   function parseTectonicDiagnostics(rawLog: string, targetDoc: vscode.TextDocument): void {
     const diags: vscode.Diagnostic[] = [];
     const lines = rawLog.split(/\r?\n/);
-    const errorRegex = /^error:(?:\s+([^:]+):(\d+)(?::(\d+))?)?\s+(.*)$/;
+    const errorRegex = /^error:(?:\s+(.+?):(\d+)(?::(\d+))?)?\s+(.*)$/;
 
     for (const line of lines) {
       const match = line.match(errorRegex);

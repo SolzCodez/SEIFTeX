@@ -109,7 +109,7 @@ function registerCompiler(context) {
     function parseTectonicDiagnostics(rawLog, targetDoc) {
         const diags = [];
         const lines = rawLog.split(/\r?\n/);
-        const errorRegex = /^error:(?:\s+([^:]+):(\d+)(?::(\d+))?)?\s+(.*)$/;
+        const errorRegex = /^error:(?:\s+(.+?):(\d+)(?::(\d+))?)?\s+(.*)$/;
         for (const line of lines) {
             const match = line.match(errorRegex);
             if (match) {

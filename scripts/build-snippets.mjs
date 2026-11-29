@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { Script } from "node:vm";
+import { Script, runInNewContext } from "node:vm";
 
 const sourceDirectory = new URL("../snippets/source/", import.meta.url);
 const outputFile = new URL("../snippets/latex.hsnips", import.meta.url);
@@ -98,6 +98,30 @@ if (globals.length !== 1) {
     throw new Error(`Expected one global block, found ${globals.length}`);
 }
 new Script(globals.join("\n"), { filename: "combined-globals" });
+
+// Execute every context filter against the global block to catch missing helpers.
+const contextEntries = [];
+for (const snippet of snippets.values()) {
+    if (snippet.context !== "global") {
+        contextEntries.push(
+            `{ label: ${JSON.stringify(`${snippet.file}:${snippet.line}`)}, fn: (context) => (${snippet.context}) }`
+        );
+    }
+}
+const contextValidators = runInNewContext(
+    `${globals.join("\n")}\n[${contextEntries.join(",\n")}]`,
+    {},
+    { filename: "combined-contexts" }
+);
+for (const entry of contextValidators) {
+    try {
+        entry.fn({ scopes: ["text.tex.latex"] });
+        entry.fn({ scopes: ["text.tex.latex", "meta.math.block.latex"] });
+    } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new Error(`${entry.label}: context filter failed: ${detail}`);
+    }
+}
 
 const header = "# Generated file. Do not edit directly.\n"
     + "# Edit snippets/source/ and run npm run build:snippets.";
