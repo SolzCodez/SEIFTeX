@@ -33,10 +33,6 @@ function prose(context) {
     return !inMath(context) && !comment(context);
 }
 
-function prose(context) {
-    return !inMath(context) && !comment(context);
-}
-
 // Separate command names from letters typed after them.
 function terminateCommand(value) {
     return value.startsWith("\\") ? value + "{}" : value;

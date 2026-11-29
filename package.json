@@ -21,12 +21,15 @@
   ],
   "activationEvents": [
     "onLanguage:latex",
+    "onLanguage:tex",
     "onCommand:seiftex.compile",
-    "onCommand:seiftex.setupSnippets"
+    "onCommand:seiftex.setupSnippets",
+    "onCommand:seiftex.toggleConceal"
   ],
   "main": "./out/extension.js",
   "extensionDependencies": [
-    "draivin.hsnips"
+    "draivin.hsnips",
+    "dragoemon.latex-conceal"
   ],
   
   "contributes": {
@@ -39,6 +42,10 @@
       {
         "command": "seiftex.setupSnippets",
         "title": "SEIFTeX: Set Up HyperSnips Snippets"
+      },
+      {
+        "command": "seiftex.toggleConceal",
+        "title": "SEIFTeX: Toggle LaTeX Conceal"
       }
     ],
     "menus": {
@@ -72,6 +79,11 @@
           "type": "string",
           "default": "",
           "description": "Custom path to the Tectonic executable. If left blank, SEIFTeX uses the bundled binary on Windows or searched the system PATH."
+        },
+        "seiftex.conceal.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable LaTeX math conceal through the LaTeX Conceal extension."
         }
       }
     }
