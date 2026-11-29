@@ -2,18 +2,22 @@
 # Fractions
 # ============================================================
 
+# Empty fraction template (`ff` -> `\frac{$1}{$2}`).
 context math(context)
 snippet `(^|[^\\A-Za-z])ff` "Fraction" A
 ``rv = m[1]``\frac{$1}{$2}$0
 endsnippet
 
-# Simple atoms only: x//, 12//, \alpha{}//, x_{i}^{2}//.
+# Postfix atom-to-fraction: captures `m[2]` (a letter, number, or `\command{}` plus
+# optional sub/superscripts) when followed by `//` and moves it into the numerator.
+# Examples: x//, 12//, \alpha{}//, x_{i}^{2}//.
 context math(context)
 snippet `(^|[^\\A-Za-z0-9_{}])((?:\\[A-Za-z]+(?:\{\})?|[A-Za-z]|[0-9]+)(?:[_^](?:\{[^{}\n]+\}|[A-Za-z0-9]))*)//` "Atom to fraction" A
 ``rv = m[1]``\frac{``rv = m[2]``}{$1}$0
 endsnippet
 
-# Simple standalone groups only: (x+y)//. Nested groups are excluded.
+# Postfix group-to-fraction: `(x+y)//` -> `\frac{x+y}{$1}`, stripping outer parens.
+# Excludes nested `()` and leading identifiers so `f(x)//` does not steal `f`.
 context math(context)
 snippet `(^|[^\\A-Za-z0-9_{}()])\(([^()\n]+)\)//` "Grouped expression to fraction" A
 ``rv = m[1]``\frac{``rv = m[2]``}{$1}$0

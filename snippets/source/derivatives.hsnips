@@ -2,7 +2,7 @@
 # Derivatives
 # ============================================================
 
-# General templates use Tab; expressions are empty and variables default to x.
+# General templates use Tab (`w`); expression `$1` starts empty and variable `${2:x}` defaults to x.
 
 context math(context)
 snippet pd "Partial derivative" w
@@ -14,13 +14,16 @@ snippet dv "Ordinary derivative" w
 \frac{\mathrm{d} $1}{\mathrm{d} ${2:x}}$0
 endsnippet
 
-# Examples: 2pd, 3dv. The denominator expects one variable.
+# Higher-order single-variable derivative: `m[2]` is order (2..9), `m[3]` selects `\partial` or `\mathrm{d}`.
+# Examples: 2pd, 3dv.
 context math(context)
 snippet `(^|[^\\A-Za-z0-9])([2-9])(pd|dv)` "Higher-order derivative" A
-``rv = m[1]``\frac{``rv = (m[3] === "pd" ? "\\partial" : "\\mathrm{d}") + "^{" + m[2] + "}"`` $1}{``rv = m[3] === "pd" ? "\\partial" : "\\mathrm{d}"`` ${2:x}^{``rv = m[2]``}}$0
+``rv = m[1]``\frac{``rv = derivativeSymbol(m[3])``^{``rv = m[2]``} $1}{``rv = derivativeSymbol(m[3])`` ${2:x}^{``rv = m[2]``}}$0
 endsnippet
 
-# Examples: pdxy, pd2x3y. Repeated variables combine: pdxx.
+# Mixed partial derivative: sums optional orders `m[2]` and `m[4]` (default 1) in the
+# numerator while `mixedDenominator` formats (or merges) denominator factors `m[3]` and `m[5]`.
+# Examples: pdxy, pd2x3y, pdxx.
 context math(context)
 snippet `(^|[^\\A-Za-z0-9])pd([1-9]?)([A-Za-z])([1-9]?)([A-Za-z])` "Mixed partial derivative" A
 ``rv = m[1]``\frac{\partial^{``rv = Number(m[2] || 1) + Number(m[4] || 1)``} $1}{``rv = mixedDenominator(m[3], m[2] || 1, m[5], m[4] || 1)``}$0

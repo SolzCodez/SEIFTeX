@@ -1,10 +1,213 @@
-import * as vscode from 'vscode';
-import * as path from 'node:path';
-import * as fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import { promisify } from 'node:util';
+import * as vscode from 'vscode';
 
 const execFileAsync = promisify(execFile);
+
+const COMPILE_TIMEOUT_MS = 300_000;
+const COMPILE_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
+// Tectonic only reports a start line/column, so highlight a fixed span for visibility.
+const DIAGNOSTIC_DEFAULT_SPAN = 50;
+// Matches `error: file:line[:col] message` as well as locationless `error: message` lines.
+const TECTONIC_ERROR_PATTERN = /^error:(?:\s+(.+?):(\d+)(?::(\d+))?)?\s+(.*)$/;
+
+class CompilationCancelledError extends Error {
+  constructor() {
+    super('Compilation cancelled.');
+  }
+}
+
+interface ExecError extends Error {
+  stdout?: string;
+  stderr?: string;
+}
+
+function isExecError(error: unknown): error is ExecError {
+  return error instanceof Error && ('stdout' in error || 'stderr' in error);
+}
+
+function combineOutput(stdout?: string, stderr?: string): string {
+  return `${stdout ?? ''}${stderr ?? ''}`;
+}
+
+function isTexPath(uri: vscode.Uri): boolean {
+  return uri.fsPath.toLowerCase().endsWith('.tex');
+}
+
+// Status bar stays visible for unsaved/untitled LaTeX editors too.
+function isTexEditor(editor?: vscode.TextEditor): boolean {
+  return Boolean(editor && (editor.document.languageId === 'latex' || isTexPath(editor.document.uri)));
+}
+
+// Tectonic requires an on-disk `file:` URI, not an untitled or virtual document.
+function isTexFileDocument(document: vscode.TextDocument): boolean {
+  return document.uri.scheme === 'file' && isTexPath(document.uri);
+}
+
+function findTargetDocument(): vscode.TextDocument | undefined {
+  // Check the active editor first, then fall back to any visible .tex editor
+  // (e.g. when focus is on a terminal or PDF preview).
+  const candidates = [
+    vscode.window.activeTextEditor,
+    ...vscode.window.visibleTextEditors,
+  ];
+
+  for (const editor of candidates) {
+    if (editor && isTexFileDocument(editor.document)) {
+      return editor.document;
+    }
+  }
+
+  return undefined;
+}
+
+async function resolveCompilerExecutable(extensionUri: vscode.Uri): Promise<string> {
+  const config = vscode.workspace.getConfiguration('seiftex');
+  const customPath = config.get<string>('compilerPath');
+
+  // 1. Check user-defined path setting
+  if (customPath && customPath.trim().length > 0) {
+    await fs.access(customPath);
+    return customPath;
+  }
+
+  // 2. Check bundled Windows x64 binary
+  if (process.platform === 'win32' && process.arch === 'x64') {
+    const bundled = vscode.Uri.joinPath(
+      extensionUri,
+      'bin',
+      'win32-x64',
+      'tectonic.exe'
+    ).fsPath;
+
+    try {
+      await fs.access(bundled);
+      return bundled;
+    } catch {
+      // Fall through to system PATH check if bundled binary is missing
+    }
+  }
+
+  // 3. Fall back to system PATH (`where` may return multiple lines on Windows; take the first)
+  const lookupCmd = process.platform === 'win32' ? 'where' : 'which';
+  try {
+    const { stdout } = await execFileAsync(lookupCmd, ['tectonic']);
+    const systemPath = stdout.trim().split(/\r?\n/)[0];
+    if (systemPath) {
+      return systemPath;
+    }
+  } catch {
+    // Not found on PATH
+  }
+
+  throw new Error(
+    'Tectonic compiler could not be found. Please install Tectonic or configure "seiftex.compilerPath" in Settings.'
+  );
+}
+
+function parseTectonicDiagnostics(rawLog: string): vscode.Diagnostic[] {
+  const diags: vscode.Diagnostic[] = [];
+
+  for (const line of rawLog.split(/\r?\n/)) {
+    const match = line.match(TECTONIC_ERROR_PATTERN);
+    if (!match) {
+      continue;
+    }
+
+    // Tectonic reports 1-based lines/columns; VS Code Ranges are 0-based.
+    const lineNum = match[2] ? Math.max(0, parseInt(match[2], 10) - 1) : 0;
+    const colNum = match[3] ? Math.max(0, parseInt(match[3], 10) - 1) : 0;
+    const message = match[4] || line;
+
+    const range = new vscode.Range(
+      lineNum,
+      colNum,
+      lineNum,
+      colNum + DIAGNOSTIC_DEFAULT_SPAN
+    );
+    diags.push(new vscode.Diagnostic(range, message, vscode.DiagnosticSeverity.Error));
+  }
+
+  return diags;
+}
+
+async function runTectonicCompile(
+  executable: string,
+  source: string,
+  buildDirectory: string,
+  output: vscode.OutputChannel
+): Promise<void> {
+  const directory = path.dirname(source);
+
+  await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: 'SEIFTeX: Compiling LaTeX',
+      cancellable: true,
+    },
+    async (_progress, token) => {
+      const abortController = new AbortController();
+      const cancelListener = token.onCancellationRequested(() => {
+        abortController.abort();
+        output.appendLine('\nCompilation cancelled by user.');
+      });
+
+      try {
+        // `--untrusted` disables shell-escape (`-Z shell-escape`) even in trusted workspaces;
+        // `--outdir` isolates auxiliary build files inside `.texbuild`.
+        const result = await execFileAsync(
+          executable,
+          [
+            '-X',
+            'compile',
+            '--untrusted',
+            '--keep-logs',
+            '--synctex',
+            '--outdir',
+            buildDirectory,
+            source,
+          ],
+          {
+            signal: abortController.signal,
+            cwd: directory,
+            windowsHide: true,
+            timeout: COMPILE_TIMEOUT_MS,
+            maxBuffer: COMPILE_MAX_BUFFER_BYTES,
+          }
+        );
+
+        output.append(combineOutput(result.stdout, result.stderr));
+      } catch (error) {
+        if ((error instanceof Error && error.name === 'AbortError') || token.isCancellationRequested) {
+          throw new CompilationCancelledError();
+        }
+
+        if (isExecError(error)) {
+          output.append(combineOutput(error.stdout, error.stderr));
+        }
+        throw error;
+      } finally {
+        cancelListener.dispose();
+      }
+    }
+  );
+}
+
+async function presentBuildSuccess(pdfPath: string): Promise<void> {
+  const action = await vscode.window.showInformationMessage(
+    'SEIFTeX: Compilation succeeded.',
+    'Open PDF',
+    'Show in Folder'
+  );
+
+  if (action === 'Open PDF') {
+    await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(pdfPath));
+  } else if (action === 'Show in Folder') {
+    await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(pdfPath));
+  }
+}
 
 export function registerCompiler(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel('SEIFTeX Compiler');
@@ -16,102 +219,19 @@ export function registerCompiler(context: vscode.ExtensionContext): void {
   statusBar.text = '$(play) TeX Compile';
   statusBar.tooltip = 'Compile current LaTeX document with Tectonic (SEIFTeX)';
 
-  function updateStatusBar(editor?: vscode.TextEditor) {
-    if (
-      editor &&
-      (editor.document.languageId === 'latex' ||
-        editor.document.uri.fsPath.toLowerCase().endsWith('.tex'))
-    ) {
+  const updateStatusBar = (editor?: vscode.TextEditor): void => {
+    if (isTexEditor(editor)) {
       statusBar.show();
     } else {
       statusBar.hide();
     }
-  }
+  };
 
   updateStatusBar(vscode.window.activeTextEditor);
   vscode.window.onDidChangeActiveTextEditor(updateStatusBar, null, context.subscriptions);
 
+  // Prevents overlapping builds from racing on the same `.texbuild` output directory.
   let compiling = false;
-
-  async function resolveCompilerExecutable(): Promise<string> {
-    const config = vscode.workspace.getConfiguration('seiftex');
-    const customPath = config.get<string>('compilerPath');
-
-    // 1. Check user-defined path setting
-    if (customPath && customPath.trim().length > 0) {
-      await fs.access(customPath);
-      return customPath;
-    }
-
-    // 2. Check bundled Windows x64 binary
-    if (process.platform === 'win32' && process.arch === 'x64') {
-      const bundled = vscode.Uri.joinPath(
-        context.extensionUri,
-        'bin',
-        'win32-x64',
-        'tectonic.exe'
-      ).fsPath;
-
-      try {
-        await fs.access(bundled);
-        return bundled;
-      } catch {
-        // Fall through to system PATH check if bundled binary is missing
-      }
-    }
-
-    // 3. Fall back to system PATH
-    const lookupCmd = process.platform === 'win32' ? 'where' : 'which';
-    try {
-      const { stdout } = await execFileAsync(lookupCmd, ['tectonic']);
-      const systemPath = stdout.trim().split(/\r?\n/)[0];
-      if (systemPath) {
-        return systemPath;
-      }
-    } catch {
-      // Not found on PATH
-    }
-
-    throw new Error(
-      'Tectonic compiler could not be found. Please install Tectonic or configure "seiftex.compilerPath" in Settings.'
-    );
-  }
-
-  function findTargetDocument(): vscode.TextDocument | undefined {
-    // Check active text editor first
-    const active = vscode.window.activeTextEditor;
-    if (active && active.document.uri.scheme === 'file' && active.document.uri.fsPath.toLowerCase().endsWith('.tex')) {
-      return active.document;
-    }
-
-    // Fall back to any open visible .tex editor (e.g. if focus is on terminal or preview panel)
-    for (const editor of vscode.window.visibleTextEditors) {
-      if (editor.document.uri.scheme === 'file' && editor.document.uri.fsPath.toLowerCase().endsWith('.tex')) {
-        return editor.document;
-      }
-    }
-    return undefined;
-  }
-
-  function parseTectonicDiagnostics(rawLog: string, targetDoc: vscode.TextDocument): void {
-    const diags: vscode.Diagnostic[] = [];
-    const lines = rawLog.split(/\r?\n/);
-    const errorRegex = /^error:(?:\s+(.+?):(\d+)(?::(\d+))?)?\s+(.*)$/;
-
-    for (const line of lines) {
-      const match = line.match(errorRegex);
-      if (match) {
-        const lineNum = match[2] ? Math.max(0, parseInt(match[2], 10) - 1) : 0;
-        const colNum = match[3] ? Math.max(0, parseInt(match[3], 10) - 1) : 0;
-        const message = match[4] || line;
-
-        const range = new vscode.Range(lineNum, colNum, lineNum, colNum + 50);
-        diags.push(new vscode.Diagnostic(range, message, vscode.DiagnosticSeverity.Error));
-      }
-    }
-
-    diagnostics.set(targetDoc.uri, diags);
-  }
 
   async function compileActiveDocument(): Promise<void> {
     if (!vscode.workspace.isTrusted) {
@@ -134,14 +254,12 @@ export function registerCompiler(context: vscode.ExtensionContext): void {
     diagnostics.delete(document.uri);
 
     try {
-      if (document.isDirty) {
-        const saved = await document.save();
-        if (!saved) {
-          throw new Error('The document could not be saved.');
-        }
+      // Flush unsaved edits to disk since Tectonic reads directly from the file system.
+      if (document.isDirty && !(await document.save())) {
+        throw new Error('The document could not be saved.');
       }
 
-      const executable = await resolveCompilerExecutable();
+      const executable = await resolveCompilerExecutable(context.extensionUri);
       const source = document.uri.fsPath;
       const directory = path.dirname(source);
       const buildDirectory = path.join(directory, '.texbuild');
@@ -150,7 +268,7 @@ export function registerCompiler(context: vscode.ExtensionContext): void {
 
       const pdfPath = path.join(
         buildDirectory,
-        path.basename(source, path.extname(source)) + '.pdf'
+        `${path.basename(source, path.extname(source))}.pdf`
       );
 
       output.clear();
@@ -160,84 +278,22 @@ export function registerCompiler(context: vscode.ExtensionContext): void {
       output.appendLine(`Output directory: ${buildDirectory}`);
       output.appendLine('');
 
-      let capturedOutput = '';
-
-      await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: 'SEIFTeX: Compiling LaTeX',
-          cancellable: true
-        },
-        async (progress, token) => {
-          const abortController = new AbortController();
-          token.onCancellationRequested(() => {
-            abortController.abort();
-            output.appendLine('\nCompilation cancelled by user.');
-          });
-
-          try {
-            const result = await execFileAsync(
-              executable,
-              [
-                '-X',
-                'compile',
-                '--untrusted',
-                '--keep-logs',
-                '--synctex',
-                '--outdir',
-                buildDirectory,
-                source
-              ],
-              {
-                signal: abortController.signal,
-                cwd: directory,
-                windowsHide: true,
-                timeout: 300_000,
-                maxBuffer: 10 * 1024 * 1024
-              }
-            );
-
-            capturedOutput = (result.stdout ?? '') + (result.stderr ?? '');
-            output.append(capturedOutput);
-          } catch (err: any) {
-            if (err?.name === 'AbortError' || token.isCancellationRequested) {
-              throw new Error('Compilation cancelled.');
-            }
-            capturedOutput = (err?.stdout ?? '') + (err?.stderr ?? '');
-            output.append(capturedOutput);
-            throw err;
-          }
-        }
-      );
-
+      await runTectonicCompile(executable, source, buildDirectory, output);
       await fs.access(pdfPath);
 
       output.appendLine(`\nBuild succeeded: ${pdfPath}`);
-
-      const action = await vscode.window.showInformationMessage(
-        'SEIFTeX: Compilation succeeded.',
-        'Open PDF',
-        'Show in Folder'
-      );
-
-      if (action === 'Open PDF') {
-        await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(pdfPath));
-      } else if (action === 'Show in Folder') {
-        await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(pdfPath));
-      }
-    } catch (error: any) {
-      if (error?.message === 'Compilation cancelled.') {
+      await presentBuildSuccess(pdfPath);
+    } catch (error) {
+      if (error instanceof CompilationCancelledError) {
         void vscode.window.showInformationMessage('SEIFTeX: Compilation cancelled.');
         return;
       }
 
-      output.appendLine(`\nBuild failed.`);
+      output.appendLine('\nBuild failed.');
       output.show(true);
 
-      if (document) {
-        const rawLog = `${error?.stdout ?? ''}\n${error?.stderr ?? ''}`;
-        parseTectonicDiagnostics(rawLog, document);
-      }
+      const rawLog = isExecError(error) ? `${error.stdout ?? ''}\n${error.stderr ?? ''}` : '';
+      diagnostics.set(document.uri, parseTectonicDiagnostics(rawLog));
 
       void vscode.window.showErrorMessage(
         'SEIFTeX compilation failed. Check the Problems tab or SEIFTeX Compiler output.'

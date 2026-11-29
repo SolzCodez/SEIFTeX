@@ -2,7 +2,8 @@
 # Logic
 # ============================================================
 
-# Press Tab to expand; operand placeholders start empty.
+# Press Tab to expand (`w` avoids hijacking ordinary words/variables in math mode).
+# Standalone operators terminate with `{}` so adjacent letters don't fuse into the macro.
 
 context math(context)
 snippet implies "Implication" w

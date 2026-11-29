@@ -2,7 +2,8 @@
 # Basic math
 # ============================================================
 
-# Short word triggers require a boundary; existing command names are protected.
+# Auto-expand (`A`) with leading boundary `(^|[^\\A-Za-z])`: `m[1]` preserves the
+# preceding character while preventing expansion inside commands (`\sr`) or words (`xsr`).
 
 context math(context)
 snippet `(^|[^\\A-Za-z])sr` "Square root" A
@@ -24,6 +25,7 @@ snippet `(^|[^\\A-Za-z])nn` "Norm" A
 ``rv = m[1]``\left\lVert $1 \right\rVert$0
 endsnippet
 
+# `Ai` fires mid-token (e.g. `x^` -> `x^{$1}`) so multi-character scripts stay grouped.
 context math(context)
 snippet ^ "Superscript" Ai
 ^{$1}$0

@@ -2,27 +2,28 @@
 # Arrows and relations
 # ============================================================
 
+# Auto-expands via `relationSymbols` lookup in globals.hsnips, adding a trailing space.
 # Examples: != -> \neq, <= -> \leq, >= -> \geq, ~= -> \approx, === -> \equiv.
 context math(context)
 snippet `(!=|<=|>=|~=|===)` "Comparison or relation" A
 ``rv = relationSymbols[m[1]]`` $0
 endsnippet
 
-# Higher priority than -> so |-> and <-> match on '>' instead of ->.
-# <-- avoids colliding with negative numbers like x<-1.
+# `priority 1` beats `->` below so `|->` and `<->` match when `>` is typed instead of
+# collapsing to `|\to` or `<\to`. `<--` waits for the second `-` to avoid matching `x<-1`.
 priority 1
 context math(context)
 snippet `(\|->|<->|<--)` "Mapped or left arrow" A
 ``rv = arrowSymbols[m[1]]`` $0
 endsnippet
 
-# Examples: -> -> \to, => -> \implies.
+# Auto-expands via `arrowSymbols` lookup: `->` -> `\to `, `=>` -> `\implies `.
 context math(context)
 snippet `(->|=>)` "Right arrow or implication" A
 ``rv = arrowSymbols[m[1]]`` $0
 endsnippet
 
-# Completes <=> after <= auto-expands to '\leq '.
+# Completes <=> after <= auto-expands to '\leq ' on the second keystroke.
 context math(context)
 snippet `\leq >` "If and only if (from <=>)" A
 \iff $0
@@ -33,6 +34,7 @@ snippet approx "Approximately equal" w
 \approx $0
 endsnippet
 
+# Fallback Tab trigger if <=> is pasted or auto-expansion is bypassed.
 context math(context)
 snippet <=> "If and only if" w
 \iff $0

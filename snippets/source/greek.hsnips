@@ -2,12 +2,15 @@
 # Greek letters
 # ============================================================
 
-# Examples: ;a -> \alpha{}, ;q -> \theta{}.
+# `;` + key expands to lowercase Greek via `greekLower` in globals.hsnips.
+# `terminateCommand` appends `{}` to `\command` names so following letters stay separate.
+# Examples: ;a -> \alpha{}, ;q -> \theta{}, ;o -> o.
 context math(context)
 snippet `;([abgdezhqiklmnxoprstufcyw])` "Lowercase Greek" A
 ``rv = terminateCommand(greekLower[m[1]])``$0
 endsnippet
 
+# `:` + key expands to uppercase Greek via `greekUpper` in globals.hsnips.
 # Examples: :G -> \Gamma{}, :A -> A.
 context math(context)
 snippet `:([ABGDEZHQIKLMNXOPRSTUFCYW])` "Uppercase Greek" A

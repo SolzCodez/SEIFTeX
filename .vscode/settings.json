@@ -7,7 +7,6 @@
     "security.workspace.trust.untrustedFiles": "open",
     "workbench.editor.empty.hint": "hidden",
     "[python]": {
-        
         "diffEditor.ignoreTrimWhitespace": false,
         "gitlens.codeLens.symbolScopes": [
             "!Module"

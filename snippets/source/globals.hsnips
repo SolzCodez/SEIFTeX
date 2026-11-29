@@ -3,7 +3,7 @@
 # ============================================================
 
 global
-// Match a scope or one of its children.
+// Match a scope or one of its children without prefix-colliding (e.g. `meta.math` vs `meta.mathematics`).
 function hasScope(context, prefix) {
     return context.scopes.some(
         scope => scope === prefix || scope.startsWith(prefix + ".")
@@ -18,6 +18,7 @@ function inMath(context) {
     return hasScope(context, "meta.math");
 }
 
+// Exclude comments and `\text{...}` spans nested inside math mode.
 function math(context) {
     return inMath(context)
         && !comment(context)
@@ -28,50 +29,51 @@ function prose(context) {
     return !inMath(context) && !comment(context);
 }
 
-// Separate command names from letters typed after them.
+// Append `{}` to backslash commands (e.g. `\alpha{}`) so adjacent letters
+// typed afterward do not fuse into an unknown macro like `\alphax`.
 function terminateCommand(value) {
     return value.startsWith("\\") ? value + "{}" : value;
 }
 
+// Strip `{}` added by `terminateCommand` before wrapping an atom (e.g. `\alpha{}vec` -> `\vec{\alpha}`).
 function removeEmptyTerminator(value) {
     return value.replace(/\{\}$/, "");
 }
 
-function partialFactor(variable, order) {
-    return "\\partial " + variable
-        + (Number(order) === 1 ? "" : "^{" + order + "}");
+function derivativeSymbol(kind) {
+    return kind === "pd" ? "\\partial" : "\\mathrm{d}";
 }
 
+// Format one factor in a mixed partial denominator, omitting `^{1}` for first-order variables.
+function partialFactor(variable, order) {
+    const exponent = Number(order) === 1 ? "" : `^{${order}}`;
+    return `\\partial ${variable}${exponent}`;
+}
+
+// Build the denominator for mixed partials (`pdxy` -> `\partial x \partial y`,
+// while repeated variables combine: `pdxx` -> `\partial x^{2}`).
 function mixedDenominator(variable1, order1, variable2, order2) {
     if (variable1 === variable2) {
         return partialFactor(variable1, Number(order1) + Number(order2));
     }
 
-    return partialFactor(variable1, order1)
-        + " " + partialFactor(variable2, order2);
+    return `${partialFactor(variable1, order1)} ${partialFactor(variable2, order2)}`;
 }
 
-// Preserve the row-separator escaping reported working in this setup.
+// Preserve the row-separator escaping reported working in this setup:
+// 4 backslashes in JS emit `\\` in HyperSnips output after escaping.
 // Generated cells are plain LaTeX, not editable snippet placeholders.
 function matrix(rows, cols, cell, environment = "pmatrix") {
-    const lines = [];
+    const rowSeparator = ` ${"\\".repeat(4)}\n`;
+    const lines = Array.from({ length: rows }, (_, row) => {
+        const cells = Array.from({ length: cols }, (_, col) => cell(row, col));
+        return `    ${cells.join(" & ")}`;
+    });
 
-    for (let row = 0; row < rows; row++) {
-        const cells = [];
-
-        for (let col = 0; col < cols; col++) {
-            cells.push(cell(row, col));
-        }
-
-        lines.push("    " + cells.join(" & "));
-    }
-
-    return "\\begin{" + environment + "}\n"
-        + lines.join(" " + "\\".repeat(4) + "\n")
-        + "\n\\end{" + environment + "}";
+    return `\\begin{${environment}}\n${lines.join(rowSeparator)}\n\\end{${environment}}`;
 }
 
-// Full output values; Latin look-alikes remain literal characters.
+// Full output values; LaTeX omits commands like \omicron or \Alpha, so Latin look-alikes stay literal.
 const greekLower = {
     a: "\\alpha", b: "\\beta", g: "\\gamma", d: "\\delta",
     e: "\\epsilon", z: "\\zeta", h: "\\eta", q: "\\theta",
@@ -90,6 +92,8 @@ const greekUpper = {
     F: "\\Phi", C: "X", Y: "\\Psi", W: "\\Omega"
 };
 
+// Lookup tables used by regex triggers in relations.hsnips and sets.hsnips.
+// `\in ` and `\notin ` keep a trailing space so the next symbol separates cleanly.
 const relationSymbols = {
     "!=": "\\neq",
     "<=": "\\leq",

@@ -31,7 +31,6 @@
     "draivin.hsnips",
     "dragoemon.latex-conceal"
   ],
-  
   "contributes": {
     "commands": [
       {
@@ -93,7 +92,7 @@
     "compile": "npm run build:snippets && tsc -p ./",
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint && node scripts/check-snippets.mjs",
-    "lint": "eslint src",
+    "lint": "eslint src scripts",
     "test": "vscode-test",
     "build:snippets": "node scripts/build-snippets.mjs"
   },

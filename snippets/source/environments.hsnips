@@ -2,6 +2,7 @@
 # Math modes and environments
 # ============================================================
 
+# Auto-expand outside math/comments (`Ai` triggers even immediately after text).
 context prose(context)
 snippet m$ "Display math" Ai
 \[
@@ -14,7 +15,7 @@ snippet $$ "Inline math" Ai
 $ $1$0 $
 endsnippet
 
-# Press Tab to expand; available outside comments.
+# Press Tab to expand (`w`); `$1` mirrors the environment name into `\end{$1}`.
 context !comment(context)
 snippet bgn "Environment" w
 \begin{${1:aligned}}

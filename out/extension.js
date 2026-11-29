@@ -39,6 +39,8 @@ const path = __importStar(require("node:path"));
 const vscode = __importStar(require("vscode"));
 const compiler_1 = require("./compiler");
 const SNIPPETS_DISMISSED_KEY = 'seiftex.snippetsPromptDismissed';
+const LATEX_CONCEAL_ID = 'dragoemon.latex-conceal';
+const HSNIPS_ID = 'draivin.hsnips';
 async function activate(context) {
     // Registers the compile command, status bar button, and diagnostics.
     (0, compiler_1.registerCompiler)(context);
@@ -60,6 +62,23 @@ async function activate(context) {
         reportSetupError(error);
     }
 }
+function formatErrorMessage(error) {
+    return error instanceof Error ? error.message : String(error);
+}
+async function activateExtension(extensionId) {
+    const extension = vscode.extensions.getExtension(extensionId);
+    if (!extension) {
+        return false;
+    }
+    if (!extension.isActive) {
+        await extension.activate();
+    }
+    return true;
+}
+/**
+ * Picks the most specific settings scope that already defines `key` so updates
+ * actually take effect instead of being shadowed by a workspace override.
+ */
 function resolveConfigTarget(config, key) {
     const inspected = config.inspect(key);
     if (inspected?.workspaceFolderValue !== undefined) {
@@ -71,16 +90,14 @@ function resolveConfigTarget(config, key) {
     return vscode.ConfigurationTarget.Global;
 }
 function registerConcealIntegration(context) {
+    // Prevents the config-change listener from firing a duplicate sync while the
+    // toggle command updates both `seiftex.conceal.enable` and `latex-conceal.enable`.
     let syncingConceal = false;
     const syncConcealSetting = async (enabled) => {
-        const concealExt = vscode.extensions.getExtension('dragoemon.latex-conceal');
         // Ensure the dependency extension is installed and active.
-        if (!concealExt) {
-            void vscode.window.showErrorMessage('LaTeX Conceal (dragoemon.latex-conceal) is not installed or is disabled.');
+        if (!(await activateExtension(LATEX_CONCEAL_ID))) {
+            void vscode.window.showErrorMessage(`LaTeX Conceal (${LATEX_CONCEAL_ID}) is not installed or is disabled.`);
             return;
-        }
-        if (!concealExt.isActive) {
-            await concealExt.activate();
         }
         const latexConcealConfig = vscode.workspace.getConfiguration('latex-conceal');
         if (latexConcealConfig.get('enable', true) === enabled) {
@@ -94,6 +111,8 @@ function registerConcealIntegration(context) {
         try {
             const seiftexConceal = vscode.workspace.getConfiguration('seiftex.conceal');
             const latexConceal = vscode.workspace.getConfiguration('latex-conceal');
+            // Flip the live `latex-conceal` state rather than `seiftex.conceal` in case
+            // the user toggled the upstream setting directly.
             const nextEnabled = !latexConceal.get('enable', true);
             const target = resolveConfigTarget(seiftexConceal, 'enable');
             syncingConceal = true;
@@ -107,8 +126,7 @@ function registerConcealIntegration(context) {
             void vscode.window.showInformationMessage(`SEIFTeX: LaTeX Conceal ${nextEnabled ? 'enabled' : 'disabled'}.`);
         }
         catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            void vscode.window.showErrorMessage(`SEIFTeX conceal toggle failed: ${message}`);
+            void vscode.window.showErrorMessage(`SEIFTeX conceal toggle failed: ${formatErrorMessage(error)}`);
         }
     }), 
     // Sync changes made directly to `seiftex.conceal.enable` in Settings.
@@ -119,13 +137,14 @@ function registerConcealIntegration(context) {
         const enabled = vscode.workspace
             .getConfiguration('seiftex.conceal')
             .get('enable', true);
-        void syncConcealSetting(enabled);
+        void syncConcealSetting(enabled).catch((error) => {
+            console.error('SEIFTeX conceal sync failed:', error);
+        });
     }));
 }
 function reportSetupError(error) {
     console.error('SEIFTeX snippet setup/reload failed:', error);
-    const message = error instanceof Error ? error.message : String(error);
-    void vscode.window.showErrorMessage(`SEIFTeX snippet setup: ${message}`);
+    void vscode.window.showErrorMessage(`SEIFTeX snippet setup: ${formatErrorMessage(error)}`);
 }
 function pathsMatch(a, b) {
     if (!a || a.trim().length === 0) {
@@ -133,6 +152,7 @@ function pathsMatch(a, b) {
     }
     const resolvedA = path.resolve(a);
     const resolvedB = path.resolve(b);
+    // Windows drive letters and directory names may differ in casing across VS Code APIs.
     if (process.platform === 'win32') {
         return resolvedA.toLowerCase() === resolvedB.toLowerCase();
     }
@@ -142,13 +162,14 @@ async function setupSnippets(context, forcePrompt) {
     const source = vscode.Uri.joinPath(context.extensionUri, 'snippets', 'latex.hsnips');
     const targetDir = vscode.Uri.joinPath(context.globalStorageUri, 'hsnips');
     const destination = vscode.Uri.joinPath(targetDir, 'latex.hsnips');
-    // Keep the bundled snippet file in SEIFTeX storage up to date.
+    // Always overwrite the copy in extension storage so extension updates ship new snippets.
     const contents = await vscode.workspace.fs.readFile(source);
     await vscode.workspace.fs.createDirectory(targetDir);
     await vscode.workspace.fs.writeFile(destination, contents);
     const hsnipsConfig = vscode.workspace.getConfiguration('hsnips');
     const inspected = hsnipsConfig.inspect('hsnipsPath');
     const effectivePath = hsnipsConfig.get('hsnipsPath');
+    // HyperSnips is already pointed at SEIFTeX's storage directory; just reload it.
     if (pathsMatch(effectivePath, targetDir.fsPath)) {
         await reloadHyperSnips();
         if (forcePrompt) {
@@ -157,16 +178,23 @@ async function setupSnippets(context, forcePrompt) {
         return;
     }
     const workspaceOverride = inspected?.workspaceFolderValue ?? inspected?.workspaceValue;
-    // Don't block extension activation waiting on a notification toast.
-    const promptTask = promptAndEnableSnippets(context, hsnipsConfig, targetDir.fsPath, effectivePath, workspaceOverride, forcePrompt);
+    const options = {
+        hsnipsConfig,
+        targetPath: targetDir.fsPath,
+        effectivePath,
+        workspaceOverride,
+        forcePrompt,
+    };
+    // Don't block extension activation waiting on a notification toast unless invoked manually.
     if (forcePrompt) {
-        await promptTask;
+        await promptAndEnableSnippets(context, options);
     }
     else {
-        void promptTask.catch(reportSetupError);
+        void promptAndEnableSnippets(context, options).catch(reportSetupError);
     }
 }
-async function promptAndEnableSnippets(context, hsnipsConfig, targetPath, effectivePath, workspaceOverride, forcePrompt) {
+async function promptAndEnableSnippets(context, options) {
+    const { hsnipsConfig, targetPath, effectivePath, workspaceOverride, forcePrompt } = options;
     const isDismissed = context.globalState.get(SNIPPETS_DISMISSED_KEY, false);
     if (isDismissed && !forcePrompt) {
         return;
@@ -178,8 +206,10 @@ async function promptAndEnableSnippets(context, hsnipsConfig, targetPath, effect
     if (choice === 'Enable SEIFTeX Snippets') {
         await context.globalState.update(SNIPPETS_DISMISSED_KEY, false);
         await hsnipsConfig.update('hsnipsPath', targetPath, vscode.ConfigurationTarget.Global);
+        // Updating the global path succeeds even if a workspace setting shadows it; warn the user.
         if (workspaceOverride && !pathsMatch(workspaceOverride, targetPath)) {
-            void vscode.window.showWarningMessage(`SEIFTeX updated your global HyperSnips path, but a workspace setting ("${workspaceOverride}") overrides it. Remove "hsnips.hsnipsPath" from your workspace settings to use SEIFTeX snippets here.`);
+            void vscode.window.showWarningMessage(`SEIFTeX updated your global HyperSnips path, but a workspace setting ("${workspaceOverride}") overrides it. ` +
+                'Remove "hsnips.hsnipsPath" from your workspace settings to use SEIFTeX snippets here.');
             return;
         }
         await reloadHyperSnips();
@@ -190,12 +220,8 @@ async function promptAndEnableSnippets(context, hsnipsConfig, targetPath, effect
     }
 }
 async function reloadHyperSnips() {
-    const hsnips = vscode.extensions.getExtension('draivin.hsnips');
-    if (!hsnips) {
-        throw new Error('HyperSnips (draivin.hsnips) is not installed or is disabled.');
-    }
-    if (!hsnips.isActive) {
-        await hsnips.activate();
+    if (!(await activateExtension(HSNIPS_ID))) {
+        throw new Error(`HyperSnips (${HSNIPS_ID}) is not installed or is disabled.`);
     }
     await vscode.commands.executeCommand('hsnips.reloadSnippets');
 }

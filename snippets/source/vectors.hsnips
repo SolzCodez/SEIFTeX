@@ -2,6 +2,7 @@
 # Vector notation
 # ============================================================
 
+# Prefix templates: auto-expand to empty `\vec{}` / `\hat{}` wrappers.
 context math(context)
 snippet `(^|[^\\A-Za-z])vv` "Vector" A
 ``rv = m[1]``\vec{$1}$0
@@ -12,17 +13,19 @@ snippet `(^|[^\\A-Za-z])VV` "Unit vector" A
 ``rv = m[1]``\hat{$1}$0
 endsnippet
 
-# Examples: xvec, xVEC, \alpha{}vec. One rule handles both wrappers.
+# Postfix wrapper: captures the preceding letter or `\command{}` in `m[2]` and strips any
+# trailing `{}` via `removeEmptyTerminator` (`vec` -> `\vec`, `VEC` -> `\hat`).
+# Examples: xvec, xVEC, \alpha{}vec.
 context math(context)
 snippet `(^|[^\\A-Za-z0-9_{}])(\\[A-Za-z]+(?:\{\})?|[A-Za-z])(vec|VEC)` "Decorate preceding atom" A
 ``rv = m[1] + (m[3] === "vec" ? "\\vec" : "\\hat")``{``rv = removeEmptyTerminator(m[2])``}$0
 endsnippet
 
-
 # ============================================================
 # Vector products
 # ============================================================
 
+# Tab-expanded (`w`) binary product templates.
 context math(context)
 snippet dotp "Dot product" w
 $1 \cdot $2$0
@@ -33,11 +36,11 @@ snippet crossp "Cross product" w
 $1 \times $2$0
 endsnippet
 
-
 # ============================================================
 # Vector calculus
 # ============================================================
 
+# Tab-expanded (`w`) `\nabla` differential operators.
 context math(context)
 snippet grad "Gradient" w
 \nabla $1$0

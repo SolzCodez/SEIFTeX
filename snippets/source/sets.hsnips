@@ -2,25 +2,25 @@
 # Sets and number systems
 # ============================================================
 
-# Examples: RR -> \mathbb{R}, CC -> \mathbb{C}, EE -> \mathbb{E}.
+# Backreference `\2` matches doubled capital letters from the set (e.g. `RR` -> `\mathbb{R}`).
 context math(context)
 snippet `(^|[^\\A-Za-z])([RNZQCEPF])\2` "Blackboard bold number set" A
 ``rv = m[1]``\mathbb{``rv = m[2]``}$0
 endsnippet
 
-# Examples: inn -> \in, notin -> \notin, eset -> \emptyset.
+# Auto-expands via `setSymbols` lookup in globals.hsnips (`\in `, `\notin `, `\emptyset`).
 context math(context)
 snippet `(^|[^\\A-Za-z])(inn|notin|eset)` "Set membership or empty set" A
 ``rv = m[1] + setSymbols[m[2]]``$0
 endsnippet
 
-# Examples: bcupi= -> \bigcup_{i=$1}^{$2}, bcapi= -> \bigcap_{i=$1}^{$2}.
+# Indexed `\bigcup` / `\bigcap` with variable `m[3]` (e.g. `bcupi=` -> `\bigcup_{i=$1}^{$2} `).
 context math(context)
 snippet `(^|[^\\A-Za-z0-9])b(cup|cap)([a-z])=` "Indexed big union or intersection" A
 ``rv = m[1]``\big``rv = m[2]``_{``rv = m[3]``=$1}^{$2} $0
 endsnippet
 
-# Press Tab to expand set operators (supe avoids colliding with \sup).
+# Tab-expanded (`w`) set operators (`supe` avoids colliding with `\sup`).
 context math(context)
 snippet sub "Subset or equal" w
 \subseteq $0
