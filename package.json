@@ -78,7 +78,7 @@
         "seiftex.compilerPath": {
           "type": "string",
           "default": "",
-          "description": "Custom path to the Tectonic executable. If left blank, SEIFTeX uses the bundled binary on Windows or searched the system PATH."
+          "description": "Custom path to the Tectonic executable. If left blank, SEIFTeX uses the bundled binary on Windows or searches the system PATH."
         },
         "seiftex.conceal.enable": {
           "type": "boolean",
@@ -92,7 +92,7 @@
     "vscode:prepublish": "npm run build:snippets && npm run compile",
     "compile": "npm run build:snippets && tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run build:snippets && npm run compile && npm run lint && node scripts/check-snippets.mjs",
+    "pretest": "npm run compile && npm run lint && node scripts/check-snippets.mjs",
     "lint": "eslint src",
     "test": "vscode-test",
     "build:snippets": "node scripts/build-snippets.mjs"

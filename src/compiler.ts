@@ -17,7 +17,11 @@ export function registerCompiler(context: vscode.ExtensionContext): void {
   statusBar.tooltip = 'Compile current LaTeX document with Tectonic (SEIFTeX)';
 
   function updateStatusBar(editor?: vscode.TextEditor) {
-    if (editor && editor.document.languageId === 'latex') {
+    if (
+      editor &&
+      (editor.document.languageId === 'latex' ||
+        editor.document.uri.fsPath.toLowerCase().endsWith('.tex'))
+    ) {
       statusBar.show();
     } else {
       statusBar.hide();
@@ -227,9 +231,8 @@ export function registerCompiler(context: vscode.ExtensionContext): void {
         return;
       }
 
-      const log = output;
-      log.appendLine(`\nBuild failed.`);
-      log.show(true);
+      output.appendLine(`\nBuild failed.`);
+      output.show(true);
 
       if (document) {
         const rawLog = `${error?.stdout ?? ''}\n${error?.stderr ?? ''}`;

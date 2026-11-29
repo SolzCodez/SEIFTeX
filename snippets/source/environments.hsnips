@@ -14,7 +14,8 @@ snippet $$ "Inline math" Ai
 $ $1$0 $
 endsnippet
 
-# Press Tab to expand
+# Press Tab to expand; available outside comments.
+context !comment(context)
 snippet bgn "Environment" w
 \begin{${1:aligned}}
     $0

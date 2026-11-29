@@ -60,10 +60,21 @@ async function activate(context) {
         reportSetupError(error);
     }
 }
+function resolveConfigTarget(config, key) {
+    const inspected = config.inspect(key);
+    if (inspected?.workspaceFolderValue !== undefined) {
+        return vscode.ConfigurationTarget.WorkspaceFolder;
+    }
+    if (inspected?.workspaceValue !== undefined) {
+        return vscode.ConfigurationTarget.Workspace;
+    }
+    return vscode.ConfigurationTarget.Global;
+}
 function registerConcealIntegration(context) {
+    let syncingConceal = false;
     const syncConcealSetting = async (enabled) => {
         const concealExt = vscode.extensions.getExtension('dragoemon.latex-conceal');
-        // Ensure the dependancy extension is installed.
+        // Ensure the dependency extension is installed and active.
         if (!concealExt) {
             void vscode.window.showErrorMessage('LaTeX Conceal (dragoemon.latex-conceal) is not installed or is disabled.');
             return;
@@ -72,43 +83,43 @@ function registerConcealIntegration(context) {
             await concealExt.activate();
         }
         const latexConcealConfig = vscode.workspace.getConfiguration('latex-conceal');
-        const inspected = latexConcealConfig.inspect('enable');
-        let target = vscode.ConfigurationTarget.Global;
-        if (inspected?.workspaceFolderValue !== undefined) {
-            target = vscode.ConfigurationTarget.WorkspaceFolder;
+        if (latexConcealConfig.get('enable', true) === enabled) {
+            return;
         }
-        else if (inspected?.workspaceValue !== undefined) {
-            target = vscode.ConfigurationTarget.Workspace;
-        }
+        const target = resolveConfigTarget(latexConcealConfig, 'enable');
         await latexConcealConfig.update('enable', enabled, target);
     };
-    // Give the user a pop-up to chose to turn on or off LaTeX Conceal extension through SEIFTeX.
+    // Toggle LaTeX Conceal via the Command Palette and keep settings in sync.
     context.subscriptions.push(vscode.commands.registerCommand('seiftex.toggleConceal', async () => {
-        const seiftexConceal = vscode.workspace.getConfiguration('seiftex.conceal');
-        const latexConceal = vscode.workspace.getConfiguration('latex-conceal');
-        const currentlyEnabled = latexConceal.get('enable', true);
-        const nextEnabled = !currentlyEnabled;
-        const inspected = seiftexConceal.inspect('enable');
-        let target = vscode.ConfigurationTarget.Global;
-        if (inspected?.workspaceFolderValue !== undefined) {
-            target = vscode.ConfigurationTarget.WorkspaceFolder;
+        try {
+            const seiftexConceal = vscode.workspace.getConfiguration('seiftex.conceal');
+            const latexConceal = vscode.workspace.getConfiguration('latex-conceal');
+            const nextEnabled = !latexConceal.get('enable', true);
+            const target = resolveConfigTarget(seiftexConceal, 'enable');
+            syncingConceal = true;
+            try {
+                await seiftexConceal.update('enable', nextEnabled, target);
+                await syncConcealSetting(nextEnabled);
+            }
+            finally {
+                syncingConceal = false;
+            }
+            void vscode.window.showInformationMessage(`SEIFTeX: LaTeX Conceal ${nextEnabled ? 'enabled' : 'disabled'}.`);
         }
-        else if (inspected?.workspaceValue !== undefined) {
-            target = vscode.ConfigurationTarget.Workspace;
+        catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            void vscode.window.showErrorMessage(`SEIFTeX conceal toggle failed: ${message}`);
         }
-        // Update and give the user respondance notification.
-        await seiftexConceal.update('enable', nextEnabled, target);
-        await syncConcealSetting(nextEnabled);
-        void vscode.window.showInformationMessage(`SEIFTeX: LaTeX Conceal ${nextEnabled ? 'enabled' : 'disabled'}.`);
     }), 
-    // Check the workspace itself to look for changes whereby the pop-up should be recalled.
+    // Sync changes made directly to `seiftex.conceal.enable` in Settings.
     vscode.workspace.onDidChangeConfiguration((event) => {
-        if (event.affectsConfiguration('seiftex.conceal.enable')) {
-            const enabled = vscode.workspace
-                .getConfiguration('seiftex.conceal')
-                .get('enable', true);
-            void syncConcealSetting(enabled);
+        if (syncingConceal || !event.affectsConfiguration('seiftex.conceal.enable')) {
+            return;
         }
+        const enabled = vscode.workspace
+            .getConfiguration('seiftex.conceal')
+            .get('enable', true);
+        void syncConcealSetting(enabled);
     }));
 }
 function reportSetupError(error) {

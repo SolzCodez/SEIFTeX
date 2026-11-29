@@ -94,6 +94,28 @@ const greekUpper = {
     R: "P", S: "\\Sigma", T: "T", U: "\\Upsilon",
     F: "\\Phi", C: "X", Y: "\\Psi", W: "\\Omega"
 };
+
+const relationSymbols = {
+    "!=": "\\neq",
+    "<=": "\\leq",
+    ">=": "\\geq",
+    "~=": "\\approx",
+    "===": "\\equiv"
+};
+
+const arrowSymbols = {
+    "->": "\\to",
+    "=>": "\\implies",
+    "|->": "\\mapsto",
+    "<->": "\\leftrightarrow",
+    "<--": "\\leftarrow"
+};
+
+const setSymbols = {
+    inn: "\\in ",
+    notin: "\\notin ",
+    eset: "\\emptyset"
+};
 endglobal
 
 # Source: environments.hsnips
@@ -114,7 +136,8 @@ snippet $$ "Inline math" Ai
 $ $1$0 $
 endsnippet
 
-# Press Tab to expand
+# Press Tab to expand; available outside comments.
+context !comment(context)
 snippet bgn "Environment" w
 \begin{${1:aligned}}
     $0
@@ -210,6 +233,72 @@ endsnippet
 context math(context)
 snippet `(^|[^\\A-Za-z0-9])pd([1-9]?)([A-Za-z])([1-9]?)([A-Za-z])` "Mixed partial derivative" A
 ``rv = m[1]``\frac{\partial^{``rv = Number(m[2] || 1) + Number(m[4] || 1)``} $1}{``rv = mixedDenominator(m[3], m[2] || 1, m[5], m[4] || 1)``}$0
+endsnippet
+
+# Source: calculus.hsnips
+
+# ============================================================
+# Calculus and series
+# ============================================================
+
+# General templates use Tab.
+context math(context)
+snippet int "Indefinite integral" w
+\int $1 \,\mathrm{d}${2:x}$0
+endsnippet
+
+context math(context)
+snippet dint "Definite integral" w
+\int_{$1}^{$2} $3 \,\mathrm{d}${4:x}$0
+endsnippet
+
+context math(context)
+snippet oint "Contour integral" w
+\oint $1 \,\mathrm{d}${2:x}$0
+endsnippet
+
+# Examples: 2int -> \iint, 3int -> \iiint, 2oint -> \oiint.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])([23])(o?)int` "Multiple integral" A
+``rv = m[1] + (m[3] ? "\\o" : "\\") + "i".repeat(Number(m[2])) + "nt"`` $1 \,\mathrm{d}${2:x}$0
+endsnippet
+
+context math(context)
+snippet sum "Summation" w
+\sum_{${1:i=1}}^{${2:n}} $0
+endsnippet
+
+context math(context)
+snippet prod "Product" w
+\prod_{${1:i=1}}^{${2:n}} $0
+endsnippet
+
+# Examples: sumi= -> \sum_{i=$1}^{$2}, prodj= -> \prod_{j=$1}^{$2}.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])(sum|prod)([a-z])=` "Indexed series with custom start" A
+``rv = m[1] + "\\" + m[2]``_{``rv = m[3]``=$1}^{$2} $0
+endsnippet
+
+# Examples: sumi0 -> \sum_{i=0}^{$1}, sumi1 -> \sum_{i=1}^{$1}, prodk1 -> \prod_{k=1}^{$1}.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])(sum|prod)([a-z])([01])` "Indexed series from 0 or 1" A
+``rv = m[1] + "\\" + m[2]``_{``rv = m[3]``=``rv = m[4]``}^{$1} $0
+endsnippet
+
+context math(context)
+snippet lim "Limit" w
+\lim_{${1:x \to \infty}} $0
+endsnippet
+
+# Examples: limxto -> \lim_{x \to $1}, limnto -> \lim_{n \to $1}.
+context math(context)
+snippet `(^|[^\\A-Za-z])lim([a-z])to` "Limit with variable" A
+``rv = m[1]``\lim_{``rv = m[2]`` \to $1} $0
+endsnippet
+
+context math(context)
+snippet `(^|[^\\A-Za-z])oo` "Infinity" A
+``rv = m[1]``\infty$0
 endsnippet
 
 # Source: vectors.hsnips
@@ -388,4 +477,120 @@ endsnippet
 context math(context)
 snippet neg "Logical negation" w
 \neg $1$0
+endsnippet
+
+# Source: relations.hsnips
+
+# ============================================================
+# Arrows and relations
+# ============================================================
+
+# Examples: != -> \neq, <= -> \leq, >= -> \geq, ~= -> \approx, === -> \equiv.
+context math(context)
+snippet `(!=|<=|>=|~=|===)` "Comparison or relation" A
+``rv = relationSymbols[m[1]]`` $0
+endsnippet
+
+# Higher priority than -> so |-> and <-> match on '>' instead of ->.
+# <-- avoids colliding with negative numbers like x<-1.
+priority 1
+context math(context)
+snippet `(\|->|<->|<--)` "Mapped or left arrow" A
+``rv = arrowSymbols[m[1]]`` $0
+endsnippet
+
+# Examples: -> -> \to, => -> \implies.
+context math(context)
+snippet `(->|=>)` "Right arrow or implication" A
+``rv = arrowSymbols[m[1]]`` $0
+endsnippet
+
+# Completes <=> after <= auto-expands to '\leq '.
+context math(context)
+snippet `\leq >` "If and only if (from <=>)" A
+\iff $0
+endsnippet
+
+context math(context)
+snippet approx "Approximately equal" w
+\approx $0
+endsnippet
+
+context math(context)
+snippet <=> "If and only if" w
+\iff $0
+endsnippet
+
+# Source: sets.hsnips
+
+# ============================================================
+# Sets and number systems
+# ============================================================
+
+# Examples: RR -> \mathbb{R}, CC -> \mathbb{C}, EE -> \mathbb{E}.
+context math(context)
+snippet `(^|[^\\A-Za-z])([RNZQCEPF])\2` "Blackboard bold number set" A
+``rv = m[1]``\mathbb{``rv = m[2]``}$0
+endsnippet
+
+# Examples: inn -> \in, notin -> \notin, eset -> \emptyset.
+context math(context)
+snippet `(^|[^\\A-Za-z])(inn|notin|eset)` "Set membership or empty set" A
+``rv = m[1] + setSymbols[m[2]]``$0
+endsnippet
+
+# Examples: bcupi= -> \bigcup_{i=$1}^{$2}, bcapi= -> \bigcap_{i=$1}^{$2}.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])b(cup|cap)([a-z])=` "Indexed big union or intersection" A
+``rv = m[1]``\big``rv = m[2]``_{``rv = m[3]``=$1}^{$2} $0
+endsnippet
+
+# Press Tab to expand set operators (supe avoids colliding with \sup).
+context math(context)
+snippet sub "Subset or equal" w
+\subseteq $0
+endsnippet
+
+context math(context)
+snippet supe "Superset or equal" w
+\supseteq $0
+endsnippet
+
+context math(context)
+snippet cup "Set union" w
+\cup $0
+endsnippet
+
+context math(context)
+snippet cap "Set intersection" w
+\cap $0
+endsnippet
+
+context math(context)
+snippet smin "Set difference" w
+\setminus $0
+endsnippet
+
+# Source: functions.hsnips
+
+# ============================================================
+# Standard math functions
+# ============================================================
+
+# Examples: sin(x) -> \sin(x), arctan -> \arctan, det -> \det.
+context math(context)
+snippet `(^|[^\\A-Za-z])(arcsin|arccos|arctan|sin|cos|tan|csc|sec|cot|ln|log|exp|max|min|sup|inf|det|dim|ker|gcd|deg)` "Auto-backslash math function" A
+``rv = m[1] + "\\" + m[2]``$0
+endsnippet
+
+# Examples: limsup -> \limsup, liminf -> \liminf.
+context math(context)
+snippet `(^|[^\\A-Za-z])lim(sup|inf)` "Limit superior or inferior" A
+``rv = m[1]``\lim``rv = m[2]``$0
+endsnippet
+
+# Examples: argmax -> \operatorname{arg\,max}, argmin -> \operatorname{arg\,min}.
+context math(context)
+snippet `(^|[^\\A-Za-z])arg(max|min)` "Argmax or argmin" A
+``rv = m[1]``\operatorname{arg\,``rv = m[2]``}$0
 endsnippet

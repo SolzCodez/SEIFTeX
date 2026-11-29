@@ -89,4 +89,26 @@ const greekUpper = {
     R: "P", S: "\\Sigma", T: "T", U: "\\Upsilon",
     F: "\\Phi", C: "X", Y: "\\Psi", W: "\\Omega"
 };
+
+const relationSymbols = {
+    "!=": "\\neq",
+    "<=": "\\leq",
+    ">=": "\\geq",
+    "~=": "\\approx",
+    "===": "\\equiv"
+};
+
+const arrowSymbols = {
+    "->": "\\to",
+    "=>": "\\implies",
+    "|->": "\\mapsto",
+    "<->": "\\leftrightarrow",
+    "<--": "\\leftarrow"
+};
+
+const setSymbols = {
+    inn: "\\in ",
+    notin: "\\notin ",
+    eset: "\\emptyset"
+};
 endglobal

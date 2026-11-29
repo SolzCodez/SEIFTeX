@@ -1,0 +1,47 @@
+# ============================================================
+# Sets and number systems
+# ============================================================
+
+# Examples: RR -> \mathbb{R}, CC -> \mathbb{C}, EE -> \mathbb{E}.
+context math(context)
+snippet `(^|[^\\A-Za-z])([RNZQCEPF])\2` "Blackboard bold number set" A
+``rv = m[1]``\mathbb{``rv = m[2]``}$0
+endsnippet
+
+# Examples: inn -> \in, notin -> \notin, eset -> \emptyset.
+context math(context)
+snippet `(^|[^\\A-Za-z])(inn|notin|eset)` "Set membership or empty set" A
+``rv = m[1] + setSymbols[m[2]]``$0
+endsnippet
+
+# Examples: bcupi= -> \bigcup_{i=$1}^{$2}, bcapi= -> \bigcap_{i=$1}^{$2}.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])b(cup|cap)([a-z])=` "Indexed big union or intersection" A
+``rv = m[1]``\big``rv = m[2]``_{``rv = m[3]``=$1}^{$2} $0
+endsnippet
+
+# Press Tab to expand set operators (supe avoids colliding with \sup).
+context math(context)
+snippet sub "Subset or equal" w
+\subseteq $0
+endsnippet
+
+context math(context)
+snippet supe "Superset or equal" w
+\supseteq $0
+endsnippet
+
+context math(context)
+snippet cup "Set union" w
+\cup $0
+endsnippet
+
+context math(context)
+snippet cap "Set intersection" w
+\cap $0
+endsnippet
+
+context math(context)
+snippet smin "Set difference" w
+\setminus $0
+endsnippet

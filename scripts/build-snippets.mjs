@@ -1,19 +1,31 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { Script, runInNewContext } from "node:vm";
 
 const sourceDirectory = new URL("../snippets/source/", import.meta.url);
 const outputFile = new URL("../snippets/latex.hsnips", import.meta.url);
+
+// The files in the source which need to be compiled together into the latex.hsnips file.
 const files = [
     "globals.hsnips",
     "environments.hsnips",
     "basics.hsnips",
     "fractions.hsnips",
     "derivatives.hsnips",
+    "calculus.hsnips",
     "vectors.hsnips",
     "matrices.hsnips",
     "greek.hsnips",
-    "logic.hsnips"
+    "logic.hsnips",
+    "relations.hsnips",
+    "sets.hsnips",
+    "functions.hsnips"
 ];
+
+const sourceFiles = (await readdir(sourceDirectory)).filter(file => file.endsWith(".hsnips"));
+const missingFiles = sourceFiles.filter(file => !files.includes(file));
+if (missingFiles.length > 0) {
+    throw new Error(`Unregistered snippet source file(s): ${missingFiles.join(", ")}`);
+}
 
 const sections = [];
 const globals = [];
@@ -84,13 +96,14 @@ for (const file of files) {
                     priority: activePriority
                 });
 
-                // HyperSnips resets context and priority after each snippet header
+                // HyperSnips resets context and priority after each snippet header.
                 activeContext = null;
                 activePriority = 0;
             }
         }
     }
 
+    // Show which file the content was being pulled from in the hsnips sources.
     sections.push(`# Source: ${file}\n\n${content}`);
 }
 

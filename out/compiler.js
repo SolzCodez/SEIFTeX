@@ -49,7 +49,9 @@ function registerCompiler(context) {
     statusBar.text = '$(play) TeX Compile';
     statusBar.tooltip = 'Compile current LaTeX document with Tectonic (SEIFTeX)';
     function updateStatusBar(editor) {
-        if (editor && editor.document.languageId === 'latex') {
+        if (editor &&
+            (editor.document.languageId === 'latex' ||
+                editor.document.uri.fsPath.toLowerCase().endsWith('.tex'))) {
             statusBar.show();
         }
         else {
@@ -212,9 +214,8 @@ function registerCompiler(context) {
                 void vscode.window.showInformationMessage('SEIFTeX: Compilation cancelled.');
                 return;
             }
-            const log = output;
-            log.appendLine(`\nBuild failed.`);
-            log.show(true);
+            output.appendLine(`\nBuild failed.`);
+            output.show(true);
             if (document) {
                 const rawLog = `${error?.stdout ?? ''}\n${error?.stderr ?? ''}`;
                 parseTectonicDiagnostics(rawLog, document);

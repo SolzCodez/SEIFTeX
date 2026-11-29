@@ -1,0 +1,39 @@
+# ============================================================
+# Arrows and relations
+# ============================================================
+
+# Examples: != -> \neq, <= -> \leq, >= -> \geq, ~= -> \approx, === -> \equiv.
+context math(context)
+snippet `(!=|<=|>=|~=|===)` "Comparison or relation" A
+``rv = relationSymbols[m[1]]`` $0
+endsnippet
+
+# Higher priority than -> so |-> and <-> match on '>' instead of ->.
+# <-- avoids colliding with negative numbers like x<-1.
+priority 1
+context math(context)
+snippet `(\|->|<->|<--)` "Mapped or left arrow" A
+``rv = arrowSymbols[m[1]]`` $0
+endsnippet
+
+# Examples: -> -> \to, => -> \implies.
+context math(context)
+snippet `(->|=>)` "Right arrow or implication" A
+``rv = arrowSymbols[m[1]]`` $0
+endsnippet
+
+# Completes <=> after <= auto-expands to '\leq '.
+context math(context)
+snippet `\leq >` "If and only if (from <=>)" A
+\iff $0
+endsnippet
+
+context math(context)
+snippet approx "Approximately equal" w
+\approx $0
+endsnippet
+
+context math(context)
+snippet <=> "If and only if" w
+\iff $0
+endsnippet

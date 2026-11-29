@@ -1,0 +1,21 @@
+# ============================================================
+# Standard math functions
+# ============================================================
+
+# Examples: sin(x) -> \sin(x), arctan -> \arctan, det -> \det.
+context math(context)
+snippet `(^|[^\\A-Za-z])(arcsin|arccos|arctan|sin|cos|tan|csc|sec|cot|ln|log|exp|max|min|sup|inf|det|dim|ker|gcd|deg)` "Auto-backslash math function" A
+``rv = m[1] + "\\" + m[2]``$0
+endsnippet
+
+# Examples: limsup -> \limsup, liminf -> \liminf.
+context math(context)
+snippet `(^|[^\\A-Za-z])lim(sup|inf)` "Limit superior or inferior" A
+``rv = m[1]``\lim``rv = m[2]``$0
+endsnippet
+
+# Examples: argmax -> \operatorname{arg\,max}, argmin -> \operatorname{arg\,min}.
+context math(context)
+snippet `(^|[^\\A-Za-z])arg(max|min)` "Argmax or argmin" A
+``rv = m[1]``\operatorname{arg\,``rv = m[2]``}$0
+endsnippet

@@ -1,0 +1,63 @@
+# ============================================================
+# Calculus and series
+# ============================================================
+
+# General templates use Tab.
+context math(context)
+snippet int "Indefinite integral" w
+\int $1 \,\mathrm{d}${2:x}$0
+endsnippet
+
+context math(context)
+snippet dint "Definite integral" w
+\int_{$1}^{$2} $3 \,\mathrm{d}${4:x}$0
+endsnippet
+
+context math(context)
+snippet oint "Contour integral" w
+\oint $1 \,\mathrm{d}${2:x}$0
+endsnippet
+
+# Examples: 2int -> \iint, 3int -> \iiint, 2oint -> \oiint.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])([23])(o?)int` "Multiple integral" A
+``rv = m[1] + (m[3] ? "\\o" : "\\") + "i".repeat(Number(m[2])) + "nt"`` $1 \,\mathrm{d}${2:x}$0
+endsnippet
+
+context math(context)
+snippet sum "Summation" w
+\sum_{${1:i=1}}^{${2:n}} $0
+endsnippet
+
+context math(context)
+snippet prod "Product" w
+\prod_{${1:i=1}}^{${2:n}} $0
+endsnippet
+
+# Examples: sumi= -> \sum_{i=$1}^{$2}, prodj= -> \prod_{j=$1}^{$2}.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])(sum|prod)([a-z])=` "Indexed series with custom start" A
+``rv = m[1] + "\\" + m[2]``_{``rv = m[3]``=$1}^{$2} $0
+endsnippet
+
+# Examples: sumi0 -> \sum_{i=0}^{$1}, sumi1 -> \sum_{i=1}^{$1}, prodk1 -> \prod_{k=1}^{$1}.
+context math(context)
+snippet `(^|[^\\A-Za-z0-9])(sum|prod)([a-z])([01])` "Indexed series from 0 or 1" A
+``rv = m[1] + "\\" + m[2]``_{``rv = m[3]``=``rv = m[4]``}^{$1} $0
+endsnippet
+
+context math(context)
+snippet lim "Limit" w
+\lim_{${1:x \to \infty}} $0
+endsnippet
+
+# Examples: limxto -> \lim_{x \to $1}, limnto -> \lim_{n \to $1}.
+context math(context)
+snippet `(^|[^\\A-Za-z])lim([a-z])to` "Limit with variable" A
+``rv = m[1]``\lim_{``rv = m[2]`` \to $1} $0
+endsnippet
+
+context math(context)
+snippet `(^|[^\\A-Za-z])oo` "Infinity" A
+``rv = m[1]``\infty$0
+endsnippet
