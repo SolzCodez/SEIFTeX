@@ -1,39 +1,5 @@
 {
-    "workbench.colorTheme": "Dark+",
-    "editor.wordWrap": "on",
-    "files.autoSave": "afterDelay",
-    "editor.fontSize": 18,
-    "editor.tabSize": 2,
-    "security.workspace.trust.untrustedFiles": "open",
-    "workbench.editor.empty.hint": "hidden",
-    "[python]": {
-        "diffEditor.ignoreTrimWhitespace": false,
-        "gitlens.codeLens.symbolScopes": [
-            "!Module"
-        ],
-        "editor.formatOnType": true,
-        "editor.wordBasedSuggestions": "off"
-    },
-    "jdk.jdkhome": "c:\\Users\\sl121\\OneDrive\\Desktop\\Desk\\Oracle_JDK-22",
-    "workbench.iconTheme": "material-icon-theme",
-    "liveServer.settings.donotShowInfoMsg": true,
-    "git.autofetch": true,
-    "hsnips.hsnipsPath": "c:\\Users\\sl121\\AppData\\Roaming\\Code\\User\\globalStorage\\solomonseif.seiftex\\hsnips",
-    "jdk.telemetry.enabled": false,
-    "texPreview.ai.provider": "copilot",
-    "editor.inlineSuggest.edits.allowCodeShifting": "never",
-    "editor.inlineSuggest.edits.renderSideBySide": "never",
-    "window.density.layout": "compact",
-    "github.copilot.enable": {
-        "*": false,
-        "plaintext": false,
-        "markdown": false,
-        "scminput": false
-    },
-    "git.confirmSync": false,
-    "workbench.startupEditor": "none",
-    "git.enableSmartCommit": true,
-    "editor.fontFamily": "'0xProto Nerd Font Mono', 'Cambria Math', 'Segoe UI Symbol', monospace",
-    "editor.fontLigatures": true,
-    "terminal.integrated.fontLigatures.enabled": true
+  "editor.tabSize": 2,
+  "files.eol": "\n",
+  "files.insertFinalNewline": true
 }
