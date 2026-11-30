@@ -234,7 +234,7 @@ Based on [`CS193/Eisenhower Matrix.pdf`](CS193/Eisenhower%20Matrix.pdf):
 
 ## Demo
 
-- Video walkthrough (3-4 min): *Link coming soon*
+- Video walkthrough: [https://www.youtube.com/watch?v=HOsqxgd7geI](https://www.youtube.com/watch?v=HOsqxgd7geI)
 
 ## Development
 
