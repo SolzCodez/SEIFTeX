@@ -4,6 +4,7 @@
   "description": "Swift Editing and Integration For .TeX",
   "version": "0.0.1",
   "publisher": "SolomonSeif",
+  "repository": "https://github.com/SolzCodez/SEIFTeX",
   "engines": {
     "vscode": "^1.144.0"
   },
