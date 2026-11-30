@@ -235,6 +235,7 @@ Based on [`CS193/Eisenhower Matrix.pdf`](CS193/Eisenhower%20Matrix.pdf):
 ## Demo
 
 - Video walkthrough: [https://www.youtube.com/watch?v=HOsqxgd7geI](https://www.youtube.com/watch?v=HOsqxgd7geI)
+- Test and see SEIFTeX Features with this .TeX walkthrough file: [`TEST_SEIFTeX/snippets-test.tex`](TEST_SEIFTeX/snippets-test.tex)
 
 ## Development
 

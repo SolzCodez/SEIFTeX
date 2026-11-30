@@ -2,7 +2,7 @@
   "name": "seiftex",
   "displayName": "SEIFTeX",
   "description": "Swift Editing and Integration For .TeX",
-  "version": "0.0.1",
+  "version": "0.1.1",
   "publisher": "SolomonSeif",
   "repository": "https://github.com/SolzCodez/SEIFTeX",
   "engines": {

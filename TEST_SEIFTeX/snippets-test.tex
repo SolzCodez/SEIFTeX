@@ -1,0 +1,265 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{esint} % Needed for \oiint and \oiiint
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[T1]{fontenc}
+
+\title{SEIFTeX Interactive Snippet Guide \& Playground}
+\author{SEIFTeX Extension}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent
+Welcome to the \textbf{SEIFTeX} interactive snippet guide! Open this file in VS Code to read how each snippet works, see its compiled output, and test typing triggers directly on the \textbf{Try it here} lines.
+
+\subsection*{Quick Rules}
+\begin{itemize}
+    \item \textbf{Auto (\texttt{A})}: Expands immediately as soon as you finish typing the trigger.
+    \item \textbf{Tab (\texttt{w})}: Type the trigger, then press \texttt{Tab} (or \texttt{Enter} in autocomplete) to expand.
+    \item \textbf{Math-only vs.\ Prose}: Math snippets only trigger inside \texttt{\$...\$} or \texttt{\textbackslash[...\textbackslash]} (never inside prose, \texttt{\%} comments, or \texttt{\textbackslash text\{...\}}). Mode snippets (\texttt{m\$}, \texttt{\$\$}) only trigger in prose.
+    \item \textbf{Tabstops}: After expanding, type into \texttt{\$1}, press \texttt{Tab} to jump to \texttt{\$2}, and press \texttt{Tab} again to exit at \texttt{\$0}.
+    \item \textbf{Compile}: Press \texttt{Ctrl+Alt+B} (or click \textbf{TeX Compile} in the status bar) at any time to preview the PDF.
+\end{itemize}
+
+% ============================================================
+\section{Math Modes \& Environments (\texttt{environments.hsnips})}
+% ============================================================
+\textbf{How it works:} Use \texttt{m\$} (Auto) in normal text to open a display math block, \texttt{\$\$} (Auto) for inline math, and \texttt{bgn} (Tab) to create any \texttt{\textbackslash begin\{...\}} environment.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & What it inserts & Visual Example \\
+\midrule
+\texttt{m\$} & Auto (prose) & \texttt{\textbackslash[ \$1\$0 \textbackslash]} & Display equation below \\
+\texttt{\$\$} & Auto (prose) & \texttt{\$ \$1\$0 \$} & Inline: $a^{2} + b^{2} = c^{2}$ \\
+\texttt{bgn} & Tab & \texttt{\textbackslash begin\{\$\{1:aligned\}\} ... \textbackslash end\{\$1\}} & Multi-line aligned block \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try it here (Prose):} Place your cursor on the blank line below and type \texttt{m\$} or \texttt{\$\$}, or type \texttt{bgn} and press \texttt{Tab}:
+
+% TRY PROSE, on the line below:
+
+
+% ============================================================
+\section{Basic Math \& Roots (\texttt{basics.hsnips})}
+% ============================================================
+\textbf{How it works:} Short triggers like \texttt{sr} and \texttt{abs} require a non-letter boundary before them (so words or existing commands like \texttt{\textbackslash abs} won't trigger). \texttt{\^} and \texttt{\_} auto-brace exponents and subscripts anywhere in math mode.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Expansion & Visual \\
+\midrule
+\texttt{sr} & Auto & \texttt{\textbackslash sqrt\{\$1\}\$0} & $\sqrt{x + 1}$ \\
+\texttt{nr} & Auto & \texttt{\textbackslash sqrt[\$\{1:n\}]\{\$2\}\$0} & $\sqrt[3]{27} = 3$ \\
+\texttt{abs} & Auto & \texttt{\textbackslash left\textbackslash lvert \$1 \textbackslash right\textbackslash rvert\$0} & $\left\lvert x - y \right\rvert$ \\
+\texttt{nn} & Auto & \texttt{\textbackslash left\textbackslash lVert \$1 \textbackslash right\textbackslash rVert\$0} & $\left\lVert \vec{v} \right\rVert$ \\
+\texttt{\^}, \texttt{\_} & Auto & \texttt{\^{}\{\$1\}\$0}, \texttt{\_\{\$1\}\$0} & $x^{n+1}$, $a_{i,j}$ \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try it here (place cursor before the closing \texttt{\$}):}
+\begin{itemize}
+    \item Type \texttt{sr} then \texttt{x+1}, or \texttt{nr} then \texttt{3} \texttt{Tab} \texttt{27}: \quad $ \quad $
+    \item Type \texttt{abs} then \texttt{x}, or \texttt{x\^{}2\_i}: \quad $ \quad $
+\end{itemize}
+
+% ============================================================
+\section{Smart Fractions (\texttt{fractions.hsnips})}
+% ============================================================
+\textbf{How it works:} Type \texttt{ff} for an empty fraction, or type an expression followed immediately by \texttt{//} to lift it into the numerator! Works with numbers, letters, Greek commands (\texttt{\textbackslash alpha\{\}//}), subscript/superscript atoms (\texttt{x\_\{i\}\^{}\{2\}//}), and parenthesized groups (\texttt{(x+y)//}).
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Example Input & Visual \\
+\midrule
+\texttt{ff} & Auto & \texttt{ff} & $\frac{a}{b}$ \\
+\texttt{atom//} & Auto & \texttt{x//}, \texttt{12//}, \texttt{\textbackslash alpha\{\}//}, \texttt{x\_\{i\}\^{}\{2\}//} & $\frac{x}{2}$, $\frac{12}{5}$, $\frac{\alpha{}}{\beta{}}$, $\frac{x_{i}^{2}}{n}$ \\
+\texttt{(group)//} & Auto & \texttt{(x+y)//}, \texttt{(a\^{}2+b\^{}2)//} & $\frac{x+y}{z}$, $\frac{a^{2}+b^{2}}{c}$ \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try it here:} Type \texttt{x//}, \texttt{(a+b)//}, or \texttt{x\_\{i\}\^{}\{2\}//} inside the math zone: \quad $ \quad $
+
+% ============================================================
+\section{Derivatives (\texttt{derivatives.hsnips})}
+% ============================================================
+\textbf{How it works:} Use \texttt{pd} / \texttt{dv} + \texttt{Tab} for general first derivatives, prefix with a digit \texttt{2}--\texttt{9} (\texttt{2pd}, \texttt{3dv}) for higher orders, or write \texttt{pd} followed by two variables and optional orders (\texttt{pdxy}, \texttt{pdxx}, \texttt{pd2x3y}) for mixed partial derivatives---repeated variables automatically combine powers!
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Example Input & Visual \\
+\midrule
+\texttt{pd}, \texttt{dv} & Tab & \texttt{pd}, \texttt{dv} & $\frac{\partial f}{\partial x}$, $\frac{\mathrm{d} y}{\mathrm{d} x}$ \\
+\texttt{[2-9](pd|dv)} & Auto & \texttt{2pd}, \texttt{3dv} & $\frac{\partial^{2} f}{\partial x^{2}}$, $\frac{\mathrm{d}^{3} y}{\mathrm{d} x^{3}}$ \\
+\texttt{pd[n]var[m]var} & Auto & \texttt{pdxy}, \texttt{pdxx}, \texttt{pd2x3y} & $\frac{\partial^{2} f}{\partial x \partial y}$, $\frac{\partial^{2} f}{\partial x^{2}}$, $\frac{\partial^{5} f}{\partial x^{2} \partial y^{3}}$ \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try it here:} Type \texttt{pd} + \texttt{Tab}, \texttt{3dv}, \texttt{pdxy}, \texttt{pdxx}, or \texttt{pd2x3y}: \quad $ \quad $
+
+% ============================================================
+\section{Calculus \& Series (\texttt{calculus.hsnips})}
+% ============================================================
+\textbf{How it works:} Press \texttt{Tab} on \texttt{int}, \texttt{dint}, \texttt{oint}, \texttt{sum}, \texttt{prod}, or \texttt{lim} for templates. Use smart auto-triggers for multiple integrals (\texttt{2int}, \texttt{3int}, \texttt{2oint}), indexed sums/products (\texttt{sumi=}, \texttt{sumi0}, \texttt{prodk1}), variable limits (\texttt{limxto}), and infinity (\texttt{oo}).
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Example Input & Visual \\
+\midrule
+\texttt{int}, \texttt{dint}, \texttt{oint} & Tab & \texttt{int}, \texttt{dint}, \texttt{oint} & $\int f\,\mathrm{d}x$, $\int_{a}^{b} f\,\mathrm{d}x$, $\oint_{C} \vec{F}\cdot\mathrm{d}\vec{r}$ \\
+\texttt{[23](o?)int} & Auto & \texttt{2int}, \texttt{3int}, \texttt{2oint} & $\iint_{D} f\,\mathrm{d}A$, $\iiint_{V} \rho\,\mathrm{d}V$, $\oiint_{S} \vec{E}\cdot\mathrm{d}\vec{A}$ \\
+\texttt{(sum|prod)[var]=} & Auto & \texttt{sumi=}, \texttt{prodj=} & $\sum_{i=k}^{N} i^{2}$, $\prod_{j=2}^{m} p_{j}$ \\
+\texttt{(sum|prod)[var][01]} & Auto & \texttt{sumi0}, \texttt{prodk1} & $\sum_{i=0}^{n} \frac{x^{i}}{i!}$, $\prod_{k=1}^{n} k$ \\
+\texttt{lim}, \texttt{lim[var]to}, \texttt{oo} & Tab / Auto & \texttt{lim}, \texttt{limnto}, \texttt{oo} & $\lim_{x \to \infty} \frac{1}{x}$, $\lim_{n \to \infty} a_{n}$, $\infty$ \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try it here:} Type \texttt{2int}, \texttt{sumi0}, \texttt{prodj=}, or \texttt{limxto} then \texttt{oo}: \quad $ \quad $
+
+% ============================================================
+\section{Vectors (\texttt{vectors.hsnips})}
+% ============================================================
+\textbf{How it works:} Use \texttt{vv} / \texttt{VV} for empty \texttt{\textbackslash vec\{\}} / \texttt{\textbackslash hat\{\}}, or append \texttt{vec} / \texttt{VEC} right after a letter or Greek command (\texttt{xvec}, \texttt{\textbackslash alpha\{\}vec}, \texttt{uVEC}) to wrap it automatically!
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Example Input & Visual \\
+\midrule
+\texttt{vv}, \texttt{VV} & Auto & \texttt{vv}, \texttt{VV} & $\vec{v}$, $\hat{n}$ \\
+\texttt{[atom](vec|VEC)} & Auto & \texttt{xvec}, \texttt{\textbackslash alpha\{\}vec}, \texttt{uVEC} & $\vec{x}$, $\vec{\alpha}$, $\hat{u}$ \\
+\texttt{dotp}, \texttt{crossp} & Tab & \texttt{dotp}, \texttt{crossp} & $\vec{a} \cdot \vec{b}$, $\vec{a} \times \vec{b}$ \\
+\texttt{grad}, \texttt{divg}, \texttt{curl}, \texttt{lapl} & Tab & \texttt{grad}, \texttt{divg}, \texttt{curl}, \texttt{lapl} & $\nabla f$, $\nabla \cdot \vec{F}$, $\nabla \times \vec{F}$, $\nabla^{2} \phi$ \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try it here:} Type \texttt{xvec}, \texttt{uVEC}, \texttt{vv}, or \texttt{grad} + \texttt{Tab}: \quad $ \quad $
+
+% ============================================================
+\section{Matrices (\texttt{matrices.hsnips})}
+% ============================================================
+\textbf{How it works:} Press \texttt{Tab} on \texttt{mat2} / \texttt{mat3} for editable \texttt{pmatrix} grids with tabstops in every cell. For larger dimensions (up to $6\times 6$), type \texttt{2x3mat} (\texttt{pmatrix}), \texttt{2x3bmat} (\texttt{bmatrix}), or \texttt{3imat} (identity matrix) for instant generation.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Example Input & Visual \\
+\midrule
+\texttt{mat2}, \texttt{mat3} & Tab & \texttt{mat2}, \texttt{mat3} & $\begin{pmatrix} a & b \\ c & d \end{pmatrix}$ \\
+\texttt{[1-6]x[1-6](b?)mat} & Auto & \texttt{2x3mat}, \texttt{2x2bmat} & $\begin{pmatrix} \square & \square & \square \\ \square & \square & \square \end{pmatrix}$, $\begin{bmatrix} \square & \square \\ \square & \square \end{bmatrix}$ \\
+\texttt{[1-6]imat} & Auto & \texttt{3imat} & $\begin{pmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 1 \end{pmatrix}$ \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try it here (inside display math):} Type \texttt{2x3bmat}, \texttt{3imat}, or \texttt{mat2} + \texttt{Tab}:
+\[
+\quad
+\]
+
+% ============================================================
+\section{Greek Letters (\texttt{greek.hsnips})}
+% ============================================================
+\textbf{How it works:} Prefix a letter with \texttt{;} for lowercase Greek (\texttt{;a} $\to$ \texttt{\textbackslash alpha\{\}}, \texttt{;q} $\to$ \texttt{\textbackslash theta\{\}}) or \texttt{:} for uppercase Greek (\texttt{:G} $\to$ \texttt{\textbackslash Gamma\{\}}, \texttt{:W} $\to$ \texttt{\textbackslash Omega\{\}}). The trailing \texttt{\{\}} prevents letters typed afterward from breaking the command.
+
+\medskip
+\noindent Lowercase (\texttt{;[a-z]}):
+\[
+\alpha{} \beta{} \gamma{} \delta{} \epsilon{} \zeta{} \eta{} \theta{} \iota{} \kappa{} \lambda{} \mu{} \nu{} \xi{} o \pi{} \rho{} \sigma{} \tau{} \upsilon{} \phi{} \chi{} \psi{} \omega{}
+\]
+\noindent Uppercase (\texttt{:[A-Z]}):
+\[
+A B \Gamma{} \Delta{} E Z H \Theta{} I K \Lambda{} M N \Xi{} O \Pi{} P \Sigma{} T \Upsilon{} \Phi{} X \Psi{} \Omega{}
+\]
+
+\noindent\textbf{Try it here:} Type \texttt{;a}, \texttt{;q}, \texttt{;w}, \texttt{:G}, or \texttt{:D}: \quad $ \quad $
+
+% ============================================================
+\section{Logic, Relations, Sets \& Functions}
+% ============================================================
+
+\subsection*{Logic (\texttt{logic.hsnips})}
+\textbf{How it works:} All logic triggers expand on \texttt{Tab} so words in math or variable names don't accidentally expand.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Expansion & Visual \\
+\midrule
+\texttt{implies}, \texttt{iff} & Tab & \texttt{\textbackslash implies\{\}}, \texttt{\textbackslash iff\{\}} & $P \implies{} Q$, $P \iff{} Q$ \\
+\texttt{forall}, \texttt{exists} & Tab & \texttt{\textbackslash forall \$1}, \texttt{\textbackslash exists \$1} & $\forall x \in \mathbb{R},\; \exists y > x$ \\
+\texttt{land}, \texttt{lor}, \texttt{neg} & Tab & \texttt{\textbackslash land\{\}}, \texttt{\textbackslash lor\{\}}, \texttt{\textbackslash neg \$1} & $P \land{} Q$, $P \lor{} Q$, $\neg P$ \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Relations \& Arrows (\texttt{relations.hsnips})}
+\textbf{How it works:} Shorthand comparisons and arrows auto-expand with or without spaces (\texttt{a<=b}, \texttt{x->0}, \texttt{x|->y}). Use \texttt{<--} for \texttt{\textbackslash leftarrow} so negative numbers like \texttt{x<-1} never misfire. Typing \texttt{<=>} expands \texttt{<=} to \texttt{\textbackslash leq } and then completes \texttt{>} into \texttt{\textbackslash iff }.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Expansion & Visual \\
+\midrule
+\texttt{!=}, \texttt{<=}, \texttt{>=}, \texttt{\textasciitilde =}, \texttt{===} & Auto & \texttt{\textbackslash neq}, \texttt{\textbackslash leq}, \texttt{\textbackslash geq}, \texttt{\textbackslash approx}, \texttt{\textbackslash equiv} & $a \neq b$, $a \leq b \geq c$, $\pi \approx 3.14$, $a \equiv b$ \\
+\texttt{->}, \texttt{=>}, \texttt{|->}, \texttt{<->}, \texttt{<--} & Auto & \texttt{\textbackslash to}, \texttt{\textbackslash implies}, \texttt{\textbackslash mapsto}, \texttt{\textbackslash leftrightarrow}, \texttt{\textbackslash leftarrow} & $x \to 0$, $x \mapsto x^{2}$, $A \leftrightarrow B$, $a \leftarrow b$ \\
+\texttt{approx}, \texttt{<=>} & Tab / Auto & \texttt{\textbackslash approx}, \texttt{\textbackslash iff} & $e^{x} \approx 1 + x$, $A \iff B$ \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Sets \& Number Systems (\texttt{sets.hsnips})}
+\textbf{How it works:} Double uppercase letters (\texttt{RR}, \texttt{ZZ}, \texttt{NN}, \texttt{QQ}, \texttt{CC}, \texttt{EE}, \texttt{PP}, \texttt{FF}) auto-expand to blackboard bold. Use \texttt{bcupi=} / \texttt{bcapi=} for indexed big unions/intersections, and \texttt{Tab} for \texttt{sub}, \texttt{supe}, \texttt{cup}, \texttt{cap}, \texttt{smin}.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Trigger & Mode & Expansion & Visual \\
+\midrule
+\texttt{RR}, \texttt{NN}, \texttt{ZZ}, \texttt{QQ}, \texttt{CC}, \texttt{EE}, \texttt{PP}, \texttt{FF} & Auto & \texttt{\textbackslash mathbb\{...\}} & $\mathbb{R}, \mathbb{N}, \mathbb{Z}, \mathbb{Q}, \mathbb{C}, \mathbb{E}, \mathbb{P}, \mathbb{F}$ \\
+\texttt{inn}, \texttt{notin}, \texttt{eset} & Auto & \texttt{\textbackslash in}, \texttt{\textbackslash notin}, \texttt{\textbackslash emptyset} & $x \in A$, $y \notin A$, $\emptyset$ \\
+\texttt{bcupi=}, \texttt{bcapi=} & Auto & \texttt{\textbackslash bigcup\_\{i=\$1\}\^{}\{\$2\}}, \texttt{\textbackslash bigcap\_\{i=\$1\}\^{}\{\$2\}} & $\bigcup_{i=1}^{n} A_{i}$, $\bigcap_{i=1}^{\infty} B_{i}$ \\
+\texttt{sub}, \texttt{supe}, \texttt{cup}, \texttt{cap}, \texttt{smin} & Tab & \texttt{\textbackslash subseteq}, \texttt{\textbackslash supseteq}, \texttt{\textbackslash cup}, \texttt{\textbackslash cap}, \texttt{\textbackslash setminus} & $A \subseteq B$, $B \supseteq A$, $A \cup B$, $A \cap B$, $A \setminus B$ \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Math Functions (\texttt{functions.hsnips})}
+\textbf{How it works:} Typing standard function names inside math mode auto-inserts the backslash without adding extra spaces, so \texttt{sin(x)} becomes \texttt{\textbackslash sin(x)} and \texttt{sin\^{}2} becomes \texttt{\textbackslash sin\^{}\{2\}}. Protected by word boundaries so \texttt{arcsin} and \texttt{\textbackslash text\{minimum\}} never misfire.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm} l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Trigger & Mode & Visual \\
+\midrule
+\texttt{sin}, \texttt{cos}, \texttt{tan}, \texttt{csc}, \texttt{sec}, \texttt{cot}, \texttt{arcsin}, \texttt{arccos}, \texttt{arctan} & Auto & $\sin(x),\; \cos(x),\; \tan(x),\; \arcsin(x),\; \arctan(x)$ \\
+\texttt{ln}, \texttt{log}, \texttt{exp}, \texttt{max}, \texttt{min}, \texttt{sup}, \texttt{inf} & Auto & $\ln(x),\; \log_{2}(n),\; \exp(x),\; \max(a,b),\; \sup S,\; \inf S$ \\
+\texttt{det}, \texttt{dim}, \texttt{ker}, \texttt{gcd}, \texttt{deg} & Auto & $\det(A),\; \dim(V),\; \ker(T),\; \gcd(a,b),\; \deg(p)$ \\
+\texttt{limsup}, \texttt{liminf}, \texttt{argmax}, \texttt{argmin} & Auto & $\limsup_{n\to\infty} a_{n},\; \liminf_{n\to\infty} a_{n},\; \operatorname{arg\,max}_{x} f(x),\; \operatorname{arg\,min}_{x} f(x)$ \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent\textbf{Try Logic, Relations, Sets \& Functions here:}
+\begin{itemize}
+    \item Type \texttt{forall} (\texttt{Tab}) \texttt{x inn RR, x!=0 => x\^{}2 > 0}: \quad $ \quad $
+    \item Type \texttt{f: RR -> CC, x |-> sin(x) + argmax}: \quad $ \quad $
+    \item Type \texttt{bcupi=1} (\texttt{Tab}) \texttt{oo} or \texttt{A sub} (\texttt{Tab}) \texttt{B}: \quad $ \quad $
+\end{itemize}
+
+\end{document}
