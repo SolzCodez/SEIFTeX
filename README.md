@@ -14,10 +14,6 @@ SEIFTeX ties together three pieces when you open a `.tex` file:
 2. **Tectonic Compiler (`src/compiler.ts`)**: Pressing `Ctrl+Alt+B` (`Cmd+Alt+B` on macOS) or clicking the status bar button saves your `.tex` file, finds Tectonic (checking `seiftex.compilerPath`, then the bundled Windows x64 `tectonic.exe`, then your system `PATH`), and compiles into a `.texbuild/` folder. Any errors show up in VS Code's **Problems** tab and the **SEIFTeX Compiler** output panel, and a successful build gives you buttons to open the PDF or reveal its folder.
 3. **Math Conceal (`src/extension.ts`)**: Uses `dragoemon.latex-conceal` to render LaTeX symbols cleanly in the editor, with `SEIFTeX: Toggle LaTeX Conceal` keeping `seiftex.conceal.enable` and `latex-conceal.enable` in sync.
 
-<p align="center">
-  <img src="CS193/SEIFTeX%20MVP%20Flowchart.png" alt="SEIFTeX System Flowchart" width="460" />
-</p>
-
 ### How the Final Build Changed from the Flowchart
 
 - Instead of relying on LaTeX Workshop for compiling and previewing, SEIFTeX runs Tectonic directly and opens the finished PDF through VS Code (`Open PDF` / `Show in Folder`).
