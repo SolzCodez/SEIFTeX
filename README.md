@@ -38,6 +38,13 @@ SEIFTeX ties together three pieces when you open a `.tex` file:
 - Visual Studio Code (`>= 1.144.0`)
 - On Windows x64, Tectonic is already bundled in `bin/win32-x64/tectonic.exe`. On macOS or Linux, install [Tectonic](https://tectonic-typesetting.github.io/) on your `PATH` (or set `seiftex.compilerPath` in Settings).
 
+### Download
+
+All that is required for SEIFTeX to work is:
+1. That you download the extension into your Visual Studio Code workspace,
+2. Click `Ctrl+Shift+p`, search and run `SEIFTeX: Set Up HyperSnips Snippets` to install the snippets onto your machine.
+3. Enjoy fast clean LaTeX using SEIFTeX!
+Any document ending in `.tex` will automatically initiate SEIFTeX.
 
 ### Tip: Tabbing Between Snippet Placeholders
 
